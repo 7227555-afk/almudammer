@@ -31,7 +31,7 @@ const GEN = {
 const GENS = Object.keys(GEN), blankX = () => Object.fromEntries(GENS.map(t => [t, {}]));
 const date = v => /^\d{4}-\d\d-\d\d$/.test(v) ? v : null;
 const typed = { s: str, '?': orNull, d: v => date(v), n: v => num(v), N: v => v == null || v === '' ? null : num(v, null), b: v => v === true, i: strs, p: strs,
-  w: v => Object.fromEntries(Object.entries(plain(v)).filter(([k, x]) => /^([0-6]|d([1-9]|1[0-4]))$/.test(k) && x && typeof x === 'object').map(([k, x]) => [k, { t: str(x.t), km: num(x.km) || null, min: num(x.min) || null }])) };
+  w: v => Object.fromEntries(Object.entries(plain(v)).filter(([k, x]) => /^([0-6]|[dp]([1-9]|1[0-4]))$/.test(k) && x && typeof x === 'object').map(([k, x]) => [k, { t: str(x.t), km: num(x.km) || null, min: num(x.min) || null }])) };
 
 /* ترتيب الجداول مهم: الأصل قبل اللي يعتمد عليه. cols = أعمدة التطبيق */
 const TABLES = [
