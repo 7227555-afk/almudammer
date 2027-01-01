@@ -6,14 +6,14 @@
 | 1 | `migrations/20270101104522_core.sql` | مطبق ومسجل |
 | 2 | `migrations/20270101104645_operations.sql` | مطبق ومسجل |
 | 3 | `migrations/20270101114924_assignment_farm_fk.sql` | مطبق ومسجل |
-| 4 | `migrations/20270101145300_modules.sql` | مطبق من محرر SQL، ومب مسجل. لا تشغله مرة ثانية |
-| 5 | `migrations/20270101160000_audit_hardening.sql` | ما انطبق |
+| 4 | `migrations/20270101145300_modules.sql` | مطبق ومسجل. لا تشغله مرة ثانية |
+| 5 | `migrations/20270101194851_audit_hardening.sql` | مطبق ومسجل |
 
 ## خطوات تطبيق التصحيح
 1. نسخة احتياطية.
 2. `ops/01_preflight.sql`: كل سطر لازم يكون `ok = true`.
 3. `ops/02_register_modules.sql`: يسجل الملف رقم 4، وما يغير أي جدول.
-4. `migrations/20270101160000_audit_hardening.sql` دفعة وحدة. أي خطأ يتراجع عن الكل.
+4. `migrations/20270101194851_audit_hardening.sql` دفعة وحدة. أي خطأ يتراجع عن الكل.
 5. نشر نسخة التطبيق المطابقة مباشرة.
 
 ما في ملف تراجع بعد نجاح الخطوة 4. قبل نجاحها التراجع تلقائي.
