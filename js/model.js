@@ -17,14 +17,15 @@ const since = () => { const d = new Date(); d.setDate(d.getDate() - KEEP_DAYS); 
    s نص، d تاريخ، n رقم، N رقم أو فاضي، b نعم/لا، i قائمة أرقام سجلات، p صور، w أيام الأسبوع */
 const GEN = {
   training_programs: { name: 's', camel_ids: 'i', age_class: 's', level: 's', start_on: 'd', end_on: 'd', days: 'w', status: 's', note: 's' },
-  training_sessions: { camel_id: 's', done_on: 'd', type: 's', km: 'N', seconds: 'N', effort: 'N', performance: 'N', fatigue: 'b', rest_until: 'd', trainer: 's', program_id: 's', note: 's' },
+  training_sessions: { camel_id: 's', done_on: 'd', type: 's', km: 'N', seconds: 'N', effort: 'N', performance: 'N', fatigue: 'b', rest_until: 'd', trainer: 's', program_id: '?', note: 's' },
   camel_measures: { camel_id: 's', measured_on: 'd', height_cm: 'N', girth_cm: 'N', length_cm: 'N', note: 's' },
   medical_records: { camel_id: 's', kind: 's', on_date: 'd', title: 's', body: 's', status: 's', follow_on: 'd', doctor: 's', photo_ids: 'p' },
   medications: { camel_id: 's', name: 's', dose: 's', route: 's', times: 'n', days: 'n', start_on: 'd', doctor: 's', note: 's', withdraw_until: 'd', withdraw_source: 's' },
   medication_logs: { medication_id: 's', log_date: 'd', at_time: 's', worker_id: 's' },
-  worker_files: { phone: 's', job: 's', salary: 'n', start_on: 'd', note: 's' },
+  worker_files: { phone: 's', job: 's', start_on: 'd', note: 's' },
+  worker_pay: { salary: 'n' },
   attendance: { worker_id: 's', on_date: 'd', status: 's', at_in: 's', at_out: 's', note: 's' },
-  inventory_items: { name: 's', category: 's', unit: 's', quantity: 'n', low_at: 'N', expires_on: 'd', price: 'n', note: 's' },
+  inventory_items: { name: 's', category: 's', unit: 's', quantity: 'n', low_at: 'N', expires_on: 'd', price: 'n', note: 's', archived: 'b' },
   inventory_moves: { item_id: 's', moved_on: 'd', kind: 's', qty: 'n', cost: 'N', camel_id: '?', note: 's' },
   expenses: { kind: 's', spent_on: 'd', category: 's', amount: 'n', party: 's', worker_id: 's', camel_id: '?', note: 's' }
 };
@@ -37,7 +38,7 @@ const typed = { s: str, '?': orNull, d: v => date(v), n: v => num(v), N: v => v 
 const TABLES = [
   ['farms', ['name', 'place', 'emirate']],
   ['farm_settings', ['value']],
-  ['workers', ['name']],
+  ['workers', ['name', 'active']],
   ['photos', ['data']],
   ['camels', ['name', 'sex', 'age_class', 'coat', 'chip', 'born', 'breed', 'father', 'mother', 'trainer', 'next_vaccine', 'photo_id', 'photo_ids', 'tag', 'owner_name', 'level']],
   ['camel_weights', ['camel_id', 'weighed_on', 'kg']],
@@ -63,7 +64,8 @@ function toRows(S, farmId) {
   const nth = {}, uniq = k => { nth[k] = (nth[k] || 0) + 1; return k + '|' + nth[k]; };
   put('farms', farmId, { name: str(S.farm.name), place: str(S.farm.place), emirate: str(S.farm.em) });
   for (const k of ['types', 'prep', 'prepDays', 'plan', 'foods', 'mt']) if (k !== 'mt' || S.mt && Object.values(S.mt).some(Boolean)) put('farm_settings', k, { value: S[k] });
-  for (const w of S.workers) put('workers', w.id, { name: w.name });
+  for (const w of S.workers) put('workers', w.id, { name: w.name, active: true });
+  for (const w of S.gone || []) if (!R.workers[w.id]) put('workers', w.id, { name: w.name, active: false }); /* طلع من العزبة وسجله باقي */
   const has = {};
   for (const c of S.camels) {
     has[c.id] = 1;
@@ -92,13 +94,14 @@ function toRows(S, farmId) {
   for (const k in S.diet) put('feeding_plans', k, { meals: S.diet[k] });
   for (const d in S.fl) if (d >= from) for (const c in S.fl[d]) { const f = S.fl[d][c]; if (has[c] && (f.am || f.no || f.pm || f.w != null)) put('feeding_logs', `${d}|${c}`, { camel_id: c, log_date: d, am: str(f.am), noon: str(f.no), pm: str(f.pm), water: f.w == null ? null : num(f.w), worker_id: str(f.by) }); }
   /* الأقسام. السجل اللي انحذف أصله ما ينرفع */
-  const X = S.x || {}, wk = new Set(S.workers.map(w => w.id)), ok = {
+  const X = S.x || {}, wk = new Set(Object.keys(R.workers)), ok = {
     training_sessions: o => has[o.camel_id], camel_measures: o => has[o.camel_id], medical_records: o => has[o.camel_id], medications: o => has[o.camel_id], medication_logs: o => R.medications[o.medication_id],
-    worker_files: (o, id) => wk.has(id), attendance: o => wk.has(o.worker_id), inventory_moves: o => R.inventory_items[o.item_id] };
+    worker_files: (o, id) => wk.has(id), worker_pay: (o, id) => wk.has(id), attendance: o => wk.has(o.worker_id), inventory_moves: o => R.inventory_items[o.item_id] };
   for (const t of GENS) for (const id in X[t] || {}) {
     const v = X[t][id]; if (ok[t] && !ok[t](v, id)) continue;
     const o = Object.fromEntries(Object.entries(GEN[t]).map(([c, k]) => [c, k === 'p' ? (v.pics || []).map(photo) : typed[k](v[c])]));
     if ('camel_id' in o && GEN[t].camel_id === '?' && !has[o.camel_id]) o.camel_id = null;
+    if (t === 'training_sessions' && !R.training_programs[o.program_id]) o.program_id = null;
     if (o.camel_ids) o.camel_ids = o.camel_ids.filter(c => has[c]);
     put(t, id, o);
   }
@@ -111,6 +114,7 @@ function clean(t, r) {
   for (const c of COLS[t]) if (c in r) o[c] = r[c];
   if (r.created_at) o._at = str(r.created_at);
   if (GEN[t]) { for (const c in GEN[t]) if (c in r) o[c] = typed[GEN[t][c]](r[c]); return o; }
+  if (t === 'workers') o.active = r.active !== false;
   if (t === 'races') { o.km = num(r.km); if ('prize' in r) o.prize = num(r.prize); }
   if (t === 'camel_weights') o.kg = num(r.kg);
   if (t === 'camels') o.photo_ids = strs(r.photo_ids);
@@ -135,7 +139,8 @@ function fromRows(R, { blank, photos = {}, vets = [], chat = {} }) {
   const S = blank, L = t => Object.values(R[t]), img = id => id && (R.photos[id]?.data || photos[id]) || '', at = (d, a) => (x, y) => x[d].localeCompare(y[d]) || (x._at || '~').localeCompare(y._at || '~') || x.id.localeCompare(y.id);
   const f = L('farms')[0]; if (f) S.farm = { name: f.name, place: f.place, em: f.emirate };
   S.mt = { am: '', no: '', pm: '' }; for (const s of L('farm_settings')) S[s.id] = s.value;
-  S.workers = L('workers').map(w => ({ id: w.id, name: w.name })).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+  S.gone = L('workers').filter(w => w.active === false).map(w => ({ id: w.id, name: w.name }));
+  S.workers = L('workers').filter(w => w.active !== false).map(w => ({ id: w.id, name: w.name })).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
   S.camels = L('camels').map(c => ({ id: c.id, name: c.name, sex: c.sex, age: c.age_class, coat: c.coat, chip: c.chip, born: c.born || '', breed: c.breed, father: c.father, mother: c.mother, trainer: c.trainer, weight: [], vax: c.next_vaccine || '', notes: [], photo: img(c.photo_id), pics: c.photo_ids.map(img).filter(Boolean), tag: c.tag || '', own: c.owner_name || '', lvl: c.level || '', _at: c._at })).sort((a, b) => (a._at || '~').localeCompare(b._at || '~') || a.name.localeCompare(b.name, 'ar'));
   S.camels.forEach(c => delete c._at);
   const C = Object.fromEntries(S.camels.map(c => [c.id, c]));

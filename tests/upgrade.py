@@ -18,7 +18,7 @@ try:
     B=pg(); B.click('#acc'); B.click('[data-a="sheet:login"]'); B.fill('#f-email','up@test.invalid'); B.fill('#f-pass','pass-word-1'); B.click('#dlg form button:not([type=button])'); done(B)
     t('النسخة القديمة تشتغل على القاعدة اليديدة',B.evaluate("Object.keys(ALM.was.camels).length")==5)
     audit=lambda:int(subprocess.run(['psql','-d','almudammer_e2e','-Atc',"select count(*) from audit_logs where farm_id in (select id from farms where name='الصدارة')"],capture_output=True,text=True).stdout)
-    n=audit(); put(None); A.reload(); A.wait_for_timeout(1500); A.reload(); done(A); A.wait_for_function("ALM_MODEL.NAMES.length==28")
+    n=audit(); put(None); A.reload(); A.wait_for_timeout(1500); A.reload(); done(A); A.wait_for_function("ALM_MODEL.NAMES.includes('worker_pay')")
     t('الترقية ما تغير ولا سجل',audit()==n,(n,audit())); t('المطايا والفحوصات والسباقات باقية',A.evaluate("[Object.keys(ALM.was.camels).length,Object.keys(ALM.was.races).length,Object.keys(ALM.was.health_reports).length].join()")=='5,6,6')
     t('تحذير البيانات التجريبية يطلع للمالك','مطايا تجريبية' in A.inner_text('#main'))
     # جهاز محدّث يكتب حقل يديد، والقديم يعدل نفس المطية، وبعدها يتحدث

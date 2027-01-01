@@ -90,7 +90,7 @@ class Cloud {
       }
       for (const c of upd.filter(c => c.t === t)) await tryIt(c, () => { const q = this.sb.from(t).update(Object.fromEntries(c.cols.map(k => [k, c.row[k]]))).eq('id', c.id); return (t === 'farms' ? q : q.eq('farm_id', F)).select('id'); });
     }
-    for (const t of [...M.NAMES].reverse()) for (const c of del.filter(c => c.t === t)) { const r = await this.sb.from(t).delete().eq('farm_id', F).eq('id', c.id).select('id'); if (r.error) { const e = Object.assign(new Error(r.error.message), { status: r.status }); if (offline(e)) throw e; bad.push({ ...c, why: e.message }); } else if (!r.data.length && ['camels', 'treatments', 'tasks', 'races', 'workers', 'medications', 'medical_records', 'expenses', 'inventory_items', 'training_programs', 'training_sessions'].includes(t)) bad.push({ ...c, why: 'not_allowed' }); }
+    for (const t of [...M.NAMES].reverse()) for (const c of del.filter(c => c.t === t)) { const r = await this.sb.from(t).delete().eq('farm_id', F).eq('id', c.id).select('id'); if (r.error) { const e = Object.assign(new Error(r.error.message), { status: r.status }); if (offline(e)) throw e; bad.push({ ...c, why: e.message }); } else if (!r.data.length && ['camels', 'treatments', 'tasks', 'races', 'workers', 'medications', 'medical_records', 'expenses', 'inventory_items', 'inventory_moves', 'training_programs', 'training_sessions'].includes(t)) bad.push({ ...c, why: 'not_allowed' }); }
     return bad;
   }
   start() { const go = () => { if (!document.hidden) this.sync(); }; this.timer = setInterval(go, 15000); addEventListener('online', go); document.addEventListener('visibilitychange', () => document.hidden ? this.keep() : go()); }

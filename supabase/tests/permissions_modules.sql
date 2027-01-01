@@ -34,7 +34,7 @@ begin
   perform pg_temp.t(wrk,'العامل ما يسجل تمرين','no',format($q$insert into public.training_sessions(farm_id,id,camel_id,done_on,type) values (%L,'s2','k1','2027-01-01','مفحام')$q$,f));
   perform pg_temp.t(own,'تمرين بمسافة غلط ينرفض','no',format($q$insert into public.training_sessions(farm_id,id,camel_id,done_on,type,km) values (%L,'s3','k1','2027-01-01','x',-5)$q$,f));
   perform pg_temp.t(str,'الغريب ما يربط تمرين بمطية عزبة ثانية','no',format($q$insert into public.training_sessions(farm_id,id,camel_id,done_on,type) values (%L,'s4','k1','2027-01-01','x')$q$,g));
-  perform pg_temp.t(trn,'المضمّر يضيف نتيجة سباق','ok',format($q$insert into public.races(farm_id,id,camel_id,race_date,season,trainer,prize) values (%L,'r1','k1','2027-01-02','2026/2027','راشد',5000)$q$,f));
+  perform pg_temp.t(trn,'المضمّر يضيف نتيجة سباق','ok',format($q$insert into public.races(farm_id,id,camel_id,race_date,season,trainer) values (%L,'r1','k1','2027-01-02','2026/2027','راشد')$q$,f));
   perform pg_temp.t(trn,'المضمّر ما يضيف مطية','no',format($q$insert into public.camels(farm_id,id,name) values (%L,'k9','x')$q$,f));
   perform pg_temp.t(trn,'المضمّر ما يشوف الحسابات','0','select 1 from public.expenses');
 
@@ -93,7 +93,7 @@ begin
   perform pg_temp.t(str,'الغريب ما يغير صلاحيات','!not_allowed',format($q$select public.set_role_permission(%L,'worker','finance.read',true)$q$,f));
   perform pg_temp.t(str,'الغريب ما عنده صلاحيات هني','0',format($q$select 1 from public.my_permissions(%L)$q$,f));
   select count(*) into n from public.audit_logs where farm_id=f and table_name='farm_role_overrides' and actor_id=own;
-  insert into r(test,ok,got) values ('تغيير الصلاحيات ينسجل', n=4, n::text);
+  insert into r(test,ok,got) values ('تغيير الصلاحيات ينسجل', n=5, n::text);
 
   foreach t in array array['training_programs','training_sessions','camel_measures','medical_records','medications','medication_logs','worker_files','attendance','inventory_items','inventory_moves','expenses','farm_role_overrides'] loop
     perform pg_temp.t(str,'الغريب ما يشوف '||t,'0',format('select 1 from public.%I where farm_id=%L',t,f));

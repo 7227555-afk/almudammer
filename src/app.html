@@ -159,7 +159,7 @@ const linked=()=>S.links.some(l=>l.vet===V.vet&&l.st==='active');
 const summ=r=>{const b=r.vals.filter(bad);const same=JSON.stringify(r.vals)===JSON.stringify(mkVals(r.kind));if(r.kind==='full'&&b.length)return `خارج المدى: ${b.map(v=>`${v.n} ${v.v} (${v.v<v.lo?'أقل':'أعلى'})`).join('، ')}. السبب يحتاج تأكيد من البيطري.`;return same?KINDS[r.kind].sum:b.length?`${b.map(v=>`${v.n} ${v.v<v.lo?'أقل':'أعلى'} من المدى المكتوب في التقرير`).join('، ')}. السبب يحتاج تأكيد من البيطري.`:r.vals.length<1?'ما في قيم.':'كل القيم ضمن المدى المكتوب في التقرير.'};
 const state=id=>{const r=reps(id);return r.some(x=>x.st==='pending')?['بانتظار البيطري','r']:r.some(active)?['تحت العلاج','r']:['ما في علاج حالي','']};
 
-const wName=id=>S.workers.find(w=>w.id===id)?.name||'أي عامل';
+const wName=id=>[...S.workers,...(S.gone||[])].find(w=>w.id===id)?.name||'أي عامل';
 const tCam=t=>t.items?t.items:t.c==='all'?S.camels.map(c=>c.id):t.c.filter(C);
 const tLab=(t,c)=>t.items?c:C(c).name;
 const agesIn=()=>AGES.filter(a=>S.camels.some(c=>c.age===a));

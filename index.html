@@ -106,16 +106,16 @@ dialog{border:0;border-radius:20px 20px 0 0;background:var(--bg);color:var(--ink
 </div>
 <dialog id="dlg"></dialog>
 <div class="toast" id="toast" role="status" popover="manual"></div>
-<script src="vendor/supabase.js?v=2027.01.01-07b87"></script>
-<script src="config.js?v=2027.01.01-07b87"></script>
-<script src="js/model.js?v=2027.01.01-07b87"></script>
-<script src="js/sync.js?v=2027.01.01-07b87"></script>
-<script src="js/ui.js?v=2027.01.01-07b87"></script>
-<script src="js/export.js?v=2027.01.01-07b87"></script>
-<script src="js/modules.js?v=2027.01.01-07b87"></script>
+<script src="vendor/supabase.js?v=2027.01.01-9ffe0"></script>
+<script src="config.js?v=2027.01.01-9ffe0"></script>
+<script src="js/model.js?v=2027.01.01-9ffe0"></script>
+<script src="js/sync.js?v=2027.01.01-9ffe0"></script>
+<script src="js/ui.js?v=2027.01.01-9ffe0"></script>
+<script src="js/export.js?v=2027.01.01-9ffe0"></script>
+<script src="js/modules.js?v=2027.01.01-9ffe0"></script>
 <script>
 {
-const VER='2027.01.01-07b87';let BK=null,IP=null;
+const VER='2027.01.01-9ffe0';let BK=null,IP=null;
 const $=i=>document.getElementById(i), KEY='hejin-proto-1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -199,7 +199,7 @@ const linked=()=>S.links.some(l=>l.vet===V.vet&&l.st==='active');
 const summ=r=>{const b=r.vals.filter(bad);const same=JSON.stringify(r.vals)===JSON.stringify(mkVals(r.kind));if(r.kind==='full'&&b.length)return `خارج المدى: ${b.map(v=>`${v.n} ${v.v} (${v.v<v.lo?'أقل':'أعلى'})`).join('، ')}. السبب يحتاج تأكيد من البيطري.`;return same?KINDS[r.kind].sum:b.length?`${b.map(v=>`${v.n} ${v.v<v.lo?'أقل':'أعلى'} من المدى المكتوب في التقرير`).join('، ')}. السبب يحتاج تأكيد من البيطري.`:r.vals.length<1?'ما في قيم.':'كل القيم ضمن المدى المكتوب في التقرير.'};
 const state=id=>{const r=reps(id);return r.some(x=>x.st==='pending')?['بانتظار البيطري','r']:r.some(active)?['تحت العلاج','r']:['ما في علاج حالي','']};
 
-const wName=id=>S.workers.find(w=>w.id===id)?.name||'أي عامل';
+const wName=id=>[...S.workers,...(S.gone||[])].find(w=>w.id===id)?.name||'أي عامل';
 const tCam=t=>t.items?t.items:t.c==='all'?S.camels.map(c=>c.id):t.c.filter(C);
 const tLab=(t,c)=>t.items?c:C(c).name;
 const agesIn=()=>AGES.filter(a=>S.camels.some(c=>c.age===a));
