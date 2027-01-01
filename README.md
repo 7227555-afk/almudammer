@@ -11,10 +11,12 @@
 | `js/model.js` | تحويل البيانات لجداول، والمقارنة والدمج |
 | `js/sync.js` | الاتصال والمزامنة والشغل بدون إنترنت |
 | `js/ui.js` | الحساب والأعضاء والدعوات والسجل |
+| `js/modules.js` | الأقسام: التدريب والسباقات والطب والتغذية والعمال والمخزون والحسابات والتقارير والتنبيهات |
+| `js/export.js` | تصدير Excel والطباعة |
 | `supabase/migrations` | الجداول والصلاحيات (RLS) |
 | `supabase/tests` | اختبار الصلاحيات وبصمة المخطط |
 | `tests` | اختبار التطبيق بعدة متصفحات |
 
-بعد أي تعديل: `python3 tools/build.py`، وبعده `tests/stack.sh` و`python3 tests/family.py`.
+بعد أي تعديل: `python3 tools/build.py`، وبعده `tests/stack.sh` و`python3 tests/family.py` و`python3 tests/modules.py` و`python3 tests/upgrade.py <الإصدار السابق>`.
 
 `config.js` فيه المفتاح العام بس. ممنوع ينحط في المستودع مفتاح `service_role` أو `sb_secret` أو أي كلمة سر.
