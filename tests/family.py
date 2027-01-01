@@ -60,7 +60,7 @@ with sync_playwright() as p:
     wk.sync(); wk.a('tab:home'); t('العلاج المعتمد يوصل للعامل', wk.has('دواء تجربة')); wk.shot('7-worker'); wk.a('give:'+rid); wk.done(); son.sync(); t('إعطاء الدواء ينسجل عند المالك', son.api("Object.keys(ALM.was.treatment_logs).length")==1)
     t('المالك ما يقدر يعتمد بنفسه', 'vet_only' in str(son.api(f"ALM.sb.from('health_reports').update({{status:'clear'}}).eq('id','{rid}').select('id').then(r=>r.error?.message)")))
     # السجل
-    son.a('sheet:account'); son.a('caudit'); son.p.wait_for_selector('#dlg >> text=سجل العمليات'); x=son.p.inner_text('#dlg'); t('السجل يعرض من سوى شو', 'د. سالم أضاف علاج' in x and 'سليم' in x, x[:300]); t('السجل بدون كلمات تقنية', not re.search('[a-z]+_[a-z]+|pending|approved',x), x[:400]); son.shot('8-audit'); son.a('close')
+    son.a('sheet:account'); son.a('caudit'); son.p.wait_for_selector('#dlg h2:text-is("سجل العمليات")'); x=son.p.inner_text('#dlg'); t('السجل يعرض من سوى شو', 'د. سالم أضاف علاج' in x and 'سليم' in x, x[:300]); t('السجل بدون كلمات تقنية', not re.search('[a-z]+_[a-z]+|pending|approved',x), x[:400]); son.shot('8-audit'); son.a('close')
     # الغريب
     st=P('غريب'); st.signup(); st.p.wait_for_selector('#dlg >> text=عزبك'); st.a('sheet:newfarm'); st.p.fill('#f-name','عزبة ثانية'); t('بيانات التجربة ما تنرفع إلا باختياره', not st.p.is_checked('#f-up')); st.ok(); st.p.wait_for_function('window.ALM?.farm?.role'); st.done()
     r=st.api(f"Promise.all(ALM_MODEL.NAMES.filter(t=>t!='farms').map(t=>ALM.sb.from(t).select('id').eq('farm_id','{fid}').then(r=>r.data.length))).then(a=>a.reduce((x,y)=>x+y))"); t('الغريب ما يشوف ولا سطر من العزبة', r==0, r)
@@ -72,6 +72,11 @@ with sync_playwright() as p:
     wk.api('ALM.sync(true)'); wk.p.wait_for_timeout(2600); t('المشيول يطلع من العزبة وبياناتها تنمسح من تلفونه', 'ريمان' not in wk.p.inner_text('#main') and wk.api(f"ALM_CLOUD.get('farm:{fid}')") is None)
     # تابلت
     tab=son.c.new_page(); tab.set_viewport_size({'width':1180,'height':820}); tab.goto(U); tab.wait_for_function('window.ALM?.ready'); SH and tab.screenshot(path=f'{SH}/10-tablet.png'); t('ما في سحب أفقي', all(q.evaluate('document.documentElement.scrollWidth<=innerWidth') for q in(son.p,dad.p,tab)))
+    # نقل الملكية: المالك يطلب، الوالد يوافق، والأدوار تنقلب
+    did=dad.api("ALM.sb.auth.getUser().then(r=>r.data.user.id)"); son.a('sheet:account'); son.a('cmembers'); son.p.wait_for_selector('#dlg >> text=العائلة والأعضاء'); son.a('sheet:mowner:'+did); son.a('ctransfer:'+did); son.p.wait_for_timeout(1000); son.a('close')
+    dad.p.reload(); dad.p.wait_for_selector('#dlg >> text=طلب نقل ملكية',timeout=9000); dad.shot('11-transfer'); dad.a('ctyes'); dad.p.wait_for_function("ALM.farm?.role=='owner'",timeout=9000); dad.p.evaluate("document.querySelector('#dlg')?.close?.()"); dad.done()
+    son.p.reload(); son.p.wait_for_function("ALM?.farm?.role=='manager'",timeout=9000); son.done(); t('نقل الملكية: الوالد مالك والولد عائلة', True)
+    son.a('sheet:account'); son.a('cmembers'); son.p.wait_for_selector('#dlg >> text=العائلة والأعضاء'); t('المالك السابق ما عنده زر دعوة', son.p.locator('[data-a="sheet:invite"]').count()==0); son.a('close')
     # خروج
     dad.a('sheet:account'); dad.a('sheet:signout'); dad.a('csignout'); dad.p.wait_for_timeout(1500); t('بعد الخروج بيانات العزبة ما تبقى في التلفون', dad.api(f"ALM_CLOUD.get('farm:{fid}')") is None and 'شاهين' not in dad.p.inner_text('#main'))
     dad.a('sheet:account'); dad.a('sheet:login'); dad.p.fill('#f-email','dad@test.invalid'); dad.p.fill('#f-pass','wrong-pass'); dad.ok(); dad.p.wait_for_selector('#cerr:visible'); dad.p.fill('#f-pass','pass-word-2'); dad.ok(); dad.p.wait_for_function('window.ALM?.farm?.role'); dad.done(); dad.a('tab:camels'); t('الوالد يدخل مرة ثانية ويشوف بياناته', dad.has('شاهين'))
