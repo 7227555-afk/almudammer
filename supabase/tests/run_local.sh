@@ -8,3 +8,4 @@ for f in "$H"/migrations/*.sql; do psql -q -v ON_ERROR_STOP=1 -1 -d $DB -f "$f";
 psql -q -v ON_ERROR_STOP=1 -d $DB -x -t -f "$H/tests/permissions.sql"
 psql -q -v ON_ERROR_STOP=1 -d $DB -x -t -f "$H/tests/permissions_modules.sql"
 psql -q -v ON_ERROR_STOP=1 -d $DB -x -t -f "$H/tests/audit_findings.sql"
+psql -q -v ON_ERROR_STOP=1 -d $DB -x -t -f "$H/tests/chat.sql"

@@ -1,7 +1,7 @@
 """يبني index.html وsw.js من src/app.html وملفات js. التشغيل: python3 tools/build.py"""
 import hashlib,json,os,datetime
 OUT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));SRC=f'{OUT}/src/app.html'
-JS=['vendor/supabase.js','config.js','js/model.js','js/sync.js','js/ui.js','js/export.js','js/modules.js']
+JS=['vendor/supabase.js','config.js','js/model.js','js/sync.js','js/ui.js','js/export.js','js/modules.js','js/chat.js']
 s=open(SRC,encoding='utf-8').read()
 def r(a,b):
     global s
@@ -11,7 +11,7 @@ a=s.index('<meta name="claude:search"');b=s.index('>',a)+2;s=s[:a]+s[b:]
 r('content="width=device-width,initial-scale=1"','content="width=device-width,initial-scale=1,viewport-fit=cover"')
 a=s.index('<link href="https://fonts.googleapis.com');b=s.index('>',a)+1
 faces=''.join(f"@font-face{{font-family:'{n}';font-weight:{w};font-display:swap;src:url(fonts/{f}-{k}-{w}-normal.woff2) format('woff2');unicode-range:{u}}}" for n,f,ws in (('Alexandria','alexandria',(500,700)),('IBM Plex Sans Arabic','ibm-plex-sans-arabic',(400,600))) for w in ws for k,u in (('arabic','U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC'),('latin','U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-200B,U+2012-206F,U+20AC,U+2122,U+2212,U+2215')))
-s=s[:a]+'''<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
+s=s[:a]+'''<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="theme-color" content="#3a2618">
 <meta name="description" content="تطبيق ملاك الهجن: ملف لكل مطية، والسباقات، وخطة المفحام، ومهام العمال.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -44,7 +44,7 @@ s=s[:VER_AT]+f"const VER='{ver}';let BK=null,IP=null;\n"+s[VER_AT:]
 r("h?.ready?h.ready(start):start(h?.data??{});","""/* الجسر بين التطبيق وملفات الحساب والمزامنة */
 const AM={get S(){return S},set S(x){S=x},get V(){return V},set V(x){V=x},arg:()=>D?.a,cloud:null,V0,render,open,close,say,sheets,acts,forms,views,ROLES,btn,inp,wrap,opt,esc,fmt,EM,get D(){return D},up:x=>upgrade(x),H:{C,tys,AMT,PMT,pad,iso,day,dt,left,inD,addD,wday,uid,pic,item,stTag,chipsRow,raceLine,reps,past,next,active,state,medsOn,given,progress,tasksOn,tFull,tDone,tCam,bad,KINDS,PANEL,GROUPS,fulls,verdict,prevOf,summ,agesIn,AGES,DAYS,camelSvg,curW,file,done,dietOf,dietTxt,fl,sess,TABS,IC,feedView,vetOf,wName,MED,mine},
  blank:()=>upgrade({clean:1,mk:1,pl:1,f3:1,farm:{name:'',place:'',em:'أبوظبي'},vets:[],links:[],camels:[],races:[],reports:[],logs:[],chat:{},foods:[...FOODS,'اللقم','التمر'],diet:{'لقايا':DIET()}})};
-const UI=window.ALM_UI;window.ALM_MOD?.attach(AM);UI?.attach(AM);
+const UI=window.ALM_UI;window.ALM_MOD?.attach(AM);window.ALM_CHAT?.attach(AM);UI?.attach(AM);
 (async()=>{if(UI?.active()){$('main').innerHTML='<p class="card" style="margin-top:20px">يفتح العزبة...</p>';let o=null;try{o=JSON.parse(localStorage.getItem(KEY))?.S}catch(e){}if(await UI.boot(o?upgrade(o):AM.blank()))return}start({});UI?.idle()})();
 /* التثبيت والتحديث */
 const alone=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;

@@ -251,6 +251,7 @@ function alerts(allOf) {
     const M = [['am', 'الصبح'], ['noon', 'الظهر'], ['pm', 'العصر']], of = d => M.map(([k, n]) => [d, k, n, S().fl[d]?.[c.id]?.[k], S().fl[d]?.[c.id]?.by]).filter(x => x[3]), t = of(D0());
     for (const [d, k, n, v, by] of t.length ? t : of(H.day(-1)).slice(-1)) if (v === 'weak' || v === 'part') add(`fd${c.id}-${d}-${k}-${v}`, `${c.name}: ${v === 'weak' ? 'أكلها ضعيف' : 'ما كملت أكلها'}`, `وجبة ${n}${d === D0() ? '' : ' أمس'}${wn(by) ? `، سجلها ${wn(by)}` : ''}`, `camel:${c.id}`, 1);
   }
+  for (const [id, t, s, a] of root.ALM_CHAT?.alerts() || []) add(id, t, s, a, 1);
   for (const r of H.medsOn()) { const g = H.given(r).length; if (g < r.treat.times) add(`tr${r.id}`, `دواء ${cn(r.c)}: ${g} من ${r.treat.times} اليوم`, r.treat.name, own ? 'tab:tasks' : 'tab:home', 1); }
   for (const m of rows('medications').filter(m => medActive(m) && H.C(m.camel_id))) { const g = medGiven(m).length; if (g < m.times) add(`md${m.id}`, `دواء ${cn(m.camel_id)}: ${g} من ${m.times} اليوم`, m.name, V().role === 'worker' ? 'tab:home' : 'go:med:drug', 1); }
   if (hl) { const p = S().reports.filter(r => r.st === 'pending' && H.C(r.c)); if (p.length) add('pn', `${p.length === 1 ? 'فحص ينتظر' : p.length + ' فحوصات تنتظر'} البيطري`, p.map(r => cn(r.c)).join('، '), V().role === 'vet' ? 'tab:home' : 'go:med:open', V().role === 'vet'); for (const m of rows('medical_records').filter(m => m.status === 'open' && m.follow_on && H.left(m.follow_on) <= 3 && H.C(m.camel_id))) add(`fo${m.id}`, `مراجعة ${cn(m.camel_id)}: ${m.title}`, H.left(m.follow_on) < 0 ? `فات الموعد (${A.fmt(m.follow_on)})` : H.inD(H.left(m.follow_on)), 'go:med:open', H.left(m.follow_on) <= 0); }
@@ -416,5 +417,5 @@ function attach(app) {
   document.addEventListener('input', x => { const t = x.target; if (t.id === 'm-q') { V().q = t.value; document.getElementById('mlist').innerHTML = camelList(); } if (t.id === 'm-find') document.getElementById('found').innerHTML = find(t.value); if (t.id === 'm-iq') { V().iq = t.value; A.render(); const i = document.getElementById('m-iq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && A.S) ping(); }); setInterval(() => { if (A.S) ping(); }, 9e5);
 }
-root.ALM_MOD = { attach, tabs: camelTabs, synced: () => ping(), test: { planOn, addD: (d, n) => H.addD(d, n), report, span, blocks, alerts, stockQty, dur, speed, season } };
+root.ALM_MOD = { attach, head, reg: (m, f) => { MENU.unshift(m); SEC[m[0]] = f; }, tabs: camelTabs, synced: () => ping(), test: { planOn, addD: (d, n) => H.addD(d, n), report, span, blocks, alerts, stockQty, dur, speed, season } };
 })(window);

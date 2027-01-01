@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>المضمّر</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="theme-color" content="#3a2618">
 <meta name="description" content="تطبيق ملاك الهجن: ملف لكل مطية، والسباقات، وخطة المفحام، ومهام العمال.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -94,6 +94,12 @@ dialog{border:0;border-radius:20px 20px 0 0;background:var(--bg);color:var(--ink
 .at{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.at .tick{padding:6px 2px}
 .tl{border-inline-start:2px solid var(--line);padding-inline-start:14px;margin-top:14px}.tl>div{padding:8px 0}
 .days{display:grid;gap:8px}.days>div{display:grid;grid-template-columns:72px minmax(0,1fr) 70px 70px;gap:6px;align-items:center}.days>.pday{display:block;background:var(--card);border-radius:14px;padding:10px}.pday>b small{display:inline;margin-inline-start:6px}.pday>div{display:grid;grid-template-columns:44px minmax(0,1fr) 58px 66px;gap:6px;align-items:center;margin-top:8px}.days small,.pdl small{display:block;font-weight:400;color:var(--mut);font-size:12px}.days input,.days select{padding:8px 6px}
+.em{font-size:26px;line-height:1}.cth{display:grid;gap:10px;padding:12px 0}.mg{background:var(--card);border-radius:16px;padding:12px;max-width:88%;justify-self:start;display:grid;gap:8px;min-width:min(210px,80%)}.mg.me{justify-self:end;background:var(--grnb)}.mg.bad{border-inline-start:5px solid var(--red);border-radius:0 16px 16px 0}.mg p{margin:0}.mg .mut{font-size:13px}.mg.me .mut{color:var(--ink)}
+.cm{display:flex;gap:10px;align-items:center;font-weight:700;font-size:18px}.cm .em{font-size:38px}.cc{display:flex;gap:10px;align-items:center}.cc img,.cc svg{width:52px;height:52px;border-radius:12px;object-fit:cover;background:var(--bg);flex:none}.ci{max-width:100%;border-radius:12px;display:block}
+.vo{display:flex;align-items:center;gap:10px;background:var(--bg);color:var(--ink);min-height:56px;padding:6px 14px;border-radius:28px;min-width:190px}.vo b{font-size:20px;color:var(--acc);width:24px}.vo i{flex:1;height:18px;min-width:60px;background:repeating-linear-gradient(90deg,var(--mut) 0 3px,transparent 3px 7px);border-radius:3px}
+.ls{display:flex;gap:10px;align-items:center;justify-content:center;min-height:56px;font-size:18px}.an{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.an button{display:grid;justify-items:center;gap:4px;padding:10px 4px;min-height:72px;font-size:14px;background:var(--bg);color:var(--ink);border:2px solid transparent}.an [aria-pressed=true]{border-color:var(--acc)}
+.cb{position:sticky;bottom:0;background:var(--bg);padding:10px 0 12px;display:grid;gap:8px;border-top:1px solid var(--line)}.cb .row>select{flex:1;margin:0}.cb.w{grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}.rb{display:grid;justify-items:center;align-content:center;gap:6px;min-height:84px;border-radius:18px;background:var(--card);color:var(--ink);font-weight:700;font-size:15px;cursor:pointer;margin:0;flex:1}.rb .em{font-size:34px}.rb.mic,.rb.ok{background:var(--acc);color:var(--card);min-height:104px}.bt{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;border:1.5px solid var(--acc);color:var(--acc);font-weight:700;margin:0;cursor:pointer}
+.lgs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.lgs button{padding:6px 4px;min-height:44px}.cg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.cg button{display:grid;justify-items:center;align-content:center;gap:6px;min-height:96px;padding:8px 4px;font-size:15px;line-height:1.35}.cg .em{font-size:36px}.cg img,.cg svg{width:64px;height:64px;border-radius:14px;object-fit:cover}.tl2{flex-wrap:wrap;gap:6px}.tl2 button{min-height:44px;padding:4px 12px;font-size:14px}.rd{font-size:72px;margin:0;line-height:1;animation:rd 1.2s infinite alternate}@keyframes rd{to{opacity:.45}}@media (prefers-reduced-motion:reduce){.rd{animation:none}}
 #print{display:none}
 @media (min-width:820px){.app{max-width:1180px;display:grid;grid-template:auto auto 1fr/210px minmax(0,1fr)}.demo,#bar{grid-column:1/-1}.demo .seg{max-width:560px}main{grid-column:2;grid-row:3;padding:0 24px 32px}nav{grid-column:1;grid-row:3;grid-auto-flow:row;grid-auto-rows:min-content;border-top:0;border-inline-end:1px solid var(--line);padding:14px 10px;gap:4px}nav button{grid-template-columns:auto 1fr;gap:12px;justify-items:start;align-items:center;font-size:16px;padding:8px 14px}nav button[aria-current=page]{background:var(--bg)}
 .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}#list,#mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;margin-top:12px}#list>*,#mlist>*{margin:0}.big{height:300px}.hero,.big{margin-inline:-24px}.hero{padding-inline:24px}.hero svg{width:520px;height:210px;margin:4px auto 0;mask-image:linear-gradient(90deg,transparent 4%,#000 20%,#000 80%,transparent 96%)}.ph{grid-template-columns:repeat(5,minmax(0,1fr))}dialog{margin:auto;border-radius:20px}}
@@ -106,16 +112,17 @@ dialog{border:0;border-radius:20px 20px 0 0;background:var(--bg);color:var(--ink
 </div>
 <dialog id="dlg"></dialog>
 <div class="toast" id="toast" role="status" popover="manual"></div>
-<script src="vendor/supabase.js?v=2027.01.01-83e2f"></script>
-<script src="config.js?v=2027.01.01-83e2f"></script>
-<script src="js/model.js?v=2027.01.01-83e2f"></script>
-<script src="js/sync.js?v=2027.01.01-83e2f"></script>
-<script src="js/ui.js?v=2027.01.01-83e2f"></script>
-<script src="js/export.js?v=2027.01.01-83e2f"></script>
-<script src="js/modules.js?v=2027.01.01-83e2f"></script>
+<script src="vendor/supabase.js?v=2027.01.02-cd95f"></script>
+<script src="config.js?v=2027.01.02-cd95f"></script>
+<script src="js/model.js?v=2027.01.02-cd95f"></script>
+<script src="js/sync.js?v=2027.01.02-cd95f"></script>
+<script src="js/ui.js?v=2027.01.02-cd95f"></script>
+<script src="js/export.js?v=2027.01.02-cd95f"></script>
+<script src="js/modules.js?v=2027.01.02-cd95f"></script>
+<script src="js/chat.js?v=2027.01.02-cd95f"></script>
 <script>
 {
-const VER='2027.01.01-83e2f';let BK=null,IP=null;
+const VER='2027.01.02-cd95f';let BK=null,IP=null;
 const $=i=>document.getElementById(i), KEY='hejin-proto-1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -572,7 +579,7 @@ h?.snapshot?.(()=>({S,V,D,F:fields()}));
 /* الجسر بين التطبيق وملفات الحساب والمزامنة */
 const AM={get S(){return S},set S(x){S=x},get V(){return V},set V(x){V=x},arg:()=>D?.a,cloud:null,V0,render,open,close,say,sheets,acts,forms,views,ROLES,btn,inp,wrap,opt,esc,fmt,EM,get D(){return D},up:x=>upgrade(x),H:{C,tys,AMT,PMT,pad,iso,day,dt,left,inD,addD,wday,uid,pic,item,stTag,chipsRow,raceLine,reps,past,next,active,state,medsOn,given,progress,tasksOn,tFull,tDone,tCam,bad,KINDS,PANEL,GROUPS,fulls,verdict,prevOf,summ,agesIn,AGES,DAYS,camelSvg,curW,file,done,dietOf,dietTxt,fl,sess,TABS,IC,feedView,vetOf,wName,MED,mine},
  blank:()=>upgrade({clean:1,mk:1,pl:1,f3:1,farm:{name:'',place:'',em:'أبوظبي'},vets:[],links:[],camels:[],races:[],reports:[],logs:[],chat:{},foods:[...FOODS,'اللقم','التمر'],diet:{'لقايا':DIET()}})};
-const UI=window.ALM_UI;window.ALM_MOD?.attach(AM);UI?.attach(AM);
+const UI=window.ALM_UI;window.ALM_MOD?.attach(AM);window.ALM_CHAT?.attach(AM);UI?.attach(AM);
 (async()=>{if(UI?.active()){$('main').innerHTML='<p class="card" style="margin-top:20px">يفتح العزبة...</p>';let o=null;try{o=JSON.parse(localStorage.getItem(KEY))?.S}catch(e){}if(await UI.boot(o?upgrade(o):AM.blank()))return}start({});UI?.idle()})();
 /* التثبيت والتحديث */
 const alone=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
