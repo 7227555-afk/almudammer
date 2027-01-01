@@ -93,7 +93,7 @@ dialog{border:0;border-radius:20px 20px 0 0;background:var(--bg);color:var(--ink
 .mx.rep td{font-weight:400;background:none;color:var(--ink);text-align:start;padding:8px}.mx.rep th{white-space:nowrap}.mx.rep tbody tr:nth-child(odd) td{background:var(--bg)}
 .at{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.at .tick{padding:6px 2px}
 .tl{border-inline-start:2px solid var(--line);padding-inline-start:14px;margin-top:14px}.tl>div{padding:8px 0}
-.days{display:grid;gap:8px}.days>div{display:grid;grid-template-columns:72px minmax(0,1fr) 70px 70px;gap:6px;align-items:center}.days input,.days select{padding:8px 6px}
+.days{display:grid;gap:8px}.days>div{display:grid;grid-template-columns:72px minmax(0,1fr) 70px 70px;gap:6px;align-items:center}.days small,.pdl small{display:block;font-weight:400;color:var(--mut);font-size:12px}.days input,.days select{padding:8px 6px}
 #print{display:none}
 @media (min-width:820px){.app{max-width:1180px;display:grid;grid-template:auto auto 1fr/210px minmax(0,1fr)}.demo,#bar{grid-column:1/-1}.demo .seg{max-width:560px}main{grid-column:2;grid-row:3;padding:0 24px 32px}nav{grid-column:1;grid-row:3;grid-auto-flow:row;grid-auto-rows:min-content;border-top:0;border-inline-end:1px solid var(--line);padding:14px 10px;gap:4px}nav button{grid-template-columns:auto 1fr;gap:12px;justify-items:start;align-items:center;font-size:16px;padding:8px 14px}nav button[aria-current=page]{background:var(--bg)}
 .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}#list,#mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;margin-top:12px}#list>*,#mlist>*{margin:0}.big{height:300px}.hero,.big{margin-inline:-24px}.hero{padding-inline:24px}.hero svg{width:520px;height:210px;margin:4px auto 0;mask-image:linear-gradient(90deg,transparent 4%,#000 20%,#000 80%,transparent 96%)}.ph{grid-template-columns:repeat(5,minmax(0,1fr))}dialog{margin:auto;border-radius:20px}}
@@ -106,16 +106,16 @@ dialog{border:0;border-radius:20px 20px 0 0;background:var(--bg);color:var(--ink
 </div>
 <dialog id="dlg"></dialog>
 <div class="toast" id="toast" role="status" popover="manual"></div>
-<script src="vendor/supabase.js?v=2027.01.01-68eb7"></script>
-<script src="config.js?v=2027.01.01-68eb7"></script>
-<script src="js/model.js?v=2027.01.01-68eb7"></script>
-<script src="js/sync.js?v=2027.01.01-68eb7"></script>
-<script src="js/ui.js?v=2027.01.01-68eb7"></script>
-<script src="js/export.js?v=2027.01.01-68eb7"></script>
-<script src="js/modules.js?v=2027.01.01-68eb7"></script>
+<script src="vendor/supabase.js?v=2027.01.01-ad977"></script>
+<script src="config.js?v=2027.01.01-ad977"></script>
+<script src="js/model.js?v=2027.01.01-ad977"></script>
+<script src="js/sync.js?v=2027.01.01-ad977"></script>
+<script src="js/ui.js?v=2027.01.01-ad977"></script>
+<script src="js/export.js?v=2027.01.01-ad977"></script>
+<script src="js/modules.js?v=2027.01.01-ad977"></script>
 <script>
 {
-const VER='2027.01.01-68eb7';let BK=null,IP=null;
+const VER='2027.01.01-ad977';let BK=null,IP=null;
 const $=i=>document.getElementById(i), KEY='hejin-proto-1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
