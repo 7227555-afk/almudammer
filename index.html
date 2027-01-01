@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>المضمّر</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="theme-color" content="#3a2618">
 <meta name="description" content="تطبيق ملاك الهجن: ملف لكل مطية، والسباقات، وخطة المفحام، ومهام العمال.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -78,16 +79,21 @@ dialog{border:0;border-radius:20px 20px 0 0;background:var(--bg);color:var(--ink
 #bar{background:var(--card);padding:10px 16px;font-size:14px;border-bottom:1px solid var(--line)}#bar[hidden]{display:none}
 .code{font:700 26px Alexandria,monospace;direction:ltr;text-align:center;padding:10px;border:2px dashed var(--acc);border-radius:14px}
 </style>
-<div class="demo"><p>نسخة تجريبية، بياناتك محفوظة في هالتلفون بس. شوف التطبيق بعين:</p><div class="seg" id="roles"></div></div>
+<div class="demo"><div class="row sp" style="margin-bottom:8px"><p id="mode" style="margin:0">نسخة تجريبية، بياناتك محفوظة في هالتلفون بس. شوف التطبيق بعين:</p><button type="button" id="acc" data-a="sheet:account" hidden style="flex:none;min-height:44px;padding:6px 14px">حسابي</button></div><div class="seg" id="roles"></div></div>
 <div id="bar" class="row sp" hidden></div>
 <main id="main"></main>
 <nav id="nav" aria-label="القائمة"></nav>
 </div>
 <dialog id="dlg"></dialog>
 <div class="toast" id="toast" role="status" popover="manual"></div>
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script src="js/model.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/ui.js"></script>
 <script>
 {
-const VER='2026.12.31-851dd';let BK=null,IP=null;
+const VER='2027.01.01-41936';let BK=null,IP=null;
 const $=i=>document.getElementById(i), KEY='hejin-proto-1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -160,7 +166,7 @@ const seed=()=>({clean:1,mk:1,week:{'حول':{0:'تفحيم',2:'تفحيم',4:'�
 
 let S,V,D=null,busy=0;
 const V0=()=>({role:'owner',tab:'home',camel:null,sub:'data',q:'',age:'',vet:'v1',ask:'c1',draft:null,wk:'',td:0,sp:'',meal:'am',fa:'',wa:''});
-let full=0;const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,V}));full=0}catch(e){if(!full){full=1;setTimeout(()=>say('الذاكرة امتلت وآخر تعديل ما انحفظ. احذف صور أو سوّ نسخة احتياطية.'),0)}}};
+let full=0;const save=()=>{if(AM.cloud)return AM.cloud.changed();try{localStorage.setItem(KEY,JSON.stringify({S,V}));full=0}catch(e){if(!full){full=1;setTimeout(()=>say('الذاكرة امتلت وآخر تعديل ما انحفظ. احذف صور أو سوّ نسخة احتياطية.'),0)}}};
 const C=id=>S.camels.find(c=>c.id===id), vetOf=id=>S.vets.find(v=>v.id===id)||{name:'بيطري'};
 const reps=id=>S.reports.filter(r=>r.c===id).sort((a,b)=>b.date.localeCompare(a.date));
 const next=id=>S.races.filter(r=>r.c===id&&left(r.date)>=0).sort((a,b)=>a.date.localeCompare(b.date))[0];
@@ -533,7 +539,11 @@ const fields=()=>[...document.querySelectorAll('#dlg [id^=f-],#askq')].filter(x=
 const h=window.claude?.hot;
 const start=d=>{let o=d&&d.S?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}S=o?.S?upgrade(o.S):seed();V={...V0(),...(o?.V||{})};if(!S.vets.some(v=>v.id===V.vet))V.vet='v1';render();if(d?.D){try{open(d.D.n,d.D.a)}catch(e){close()}}(d?.F||[]).forEach(([i,v])=>{const x=$(i);if(x)typeof v==='boolean'?x.checked=v:x.value=v});reVets()};
 h?.snapshot?.(()=>({S,V,D,F:fields()}));
-h?.ready?h.ready(start):start(h?.data??{});
+/* الجسر بين التطبيق وملفات الحساب والمزامنة */
+const AM={get S(){return S},set S(x){S=x},get V(){return V},set V(x){V=x},arg:()=>D?.a,cloud:null,V0,render,open,close,say,sheets,acts,forms,views,ROLES,btn,inp,wrap,opt,esc,fmt,EM,
+ blank:()=>upgrade({clean:1,mk:1,pl:1,f3:1,farm:{name:'',place:'',em:'أبوظبي'},vets:[],links:[],camels:[],races:[],reports:[],logs:[],chat:{},foods:[...FOODS,'اللقم','التمر'],diet:{'لقايا':DIET()}})};
+const UI=window.ALM_UI;UI?.attach(AM);
+(async()=>{if(UI?.active()){$('main').innerHTML='<p class="card" style="margin-top:20px">يفتح العزبة...</p>';let o=null;try{o=JSON.parse(localStorage.getItem(KEY))?.S}catch(e){}if(await UI.boot(o?upgrade(o):AM.blank()))return}start({});UI?.idle()})();
 /* التثبيت والتحديث */
 const alone=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
 const bar=t=>{$('bar').innerHTML=t;$('bar').hidden=false};let tip=0;try{tip=localStorage.getItem('almudammer-tip')}catch(e){}
