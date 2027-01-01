@@ -93,7 +93,7 @@ dialog{border:0;border-radius:20px 20px 0 0;background:var(--bg);color:var(--ink
 .mx.rep td{font-weight:400;background:none;color:var(--ink);text-align:start;padding:8px}.mx.rep th{white-space:nowrap}.mx.rep tbody tr:nth-child(odd) td{background:var(--bg)}
 .at{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.at .tick{padding:6px 2px}
 .tl{border-inline-start:2px solid var(--line);padding-inline-start:14px;margin-top:14px}.tl>div{padding:8px 0}
-.days{display:grid;gap:8px}.days>div{display:grid;grid-template-columns:72px minmax(0,1fr) 70px 70px;gap:6px;align-items:center}.days small,.pdl small{display:block;font-weight:400;color:var(--mut);font-size:12px}.days input,.days select{padding:8px 6px}
+.days{display:grid;gap:8px}.days>div{display:grid;grid-template-columns:72px minmax(0,1fr) 70px 70px;gap:6px;align-items:center}.days>.pday{display:block;background:var(--card);border-radius:14px;padding:10px}.pday>b small{display:inline;margin-inline-start:6px}.pday>div{display:grid;grid-template-columns:44px minmax(0,1fr) 58px 66px;gap:6px;align-items:center;margin-top:8px}.days small,.pdl small{display:block;font-weight:400;color:var(--mut);font-size:12px}.days input,.days select{padding:8px 6px}
 #print{display:none}
 @media (min-width:820px){.app{max-width:1180px;display:grid;grid-template:auto auto 1fr/210px minmax(0,1fr)}.demo,#bar{grid-column:1/-1}.demo .seg{max-width:560px}main{grid-column:2;grid-row:3;padding:0 24px 32px}nav{grid-column:1;grid-row:3;grid-auto-flow:row;grid-auto-rows:min-content;border-top:0;border-inline-end:1px solid var(--line);padding:14px 10px;gap:4px}nav button{grid-template-columns:auto 1fr;gap:12px;justify-items:start;align-items:center;font-size:16px;padding:8px 14px}nav button[aria-current=page]{background:var(--bg)}
 .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}#list,#mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;margin-top:12px}#list>*,#mlist>*{margin:0}.big{height:300px}.hero,.big{margin-inline:-24px}.hero{padding-inline:24px}.hero svg{width:520px;height:210px;margin:4px auto 0;mask-image:linear-gradient(90deg,transparent 4%,#000 20%,#000 80%,transparent 96%)}.ph{grid-template-columns:repeat(5,minmax(0,1fr))}dialog{margin:auto;border-radius:20px}}
@@ -106,16 +106,16 @@ dialog{border:0;border-radius:20px 20px 0 0;background:var(--bg);color:var(--ink
 </div>
 <dialog id="dlg"></dialog>
 <div class="toast" id="toast" role="status" popover="manual"></div>
-<script src="vendor/supabase.js?v=2027.01.01-22303"></script>
-<script src="config.js?v=2027.01.01-22303"></script>
-<script src="js/model.js?v=2027.01.01-22303"></script>
-<script src="js/sync.js?v=2027.01.01-22303"></script>
-<script src="js/ui.js?v=2027.01.01-22303"></script>
-<script src="js/export.js?v=2027.01.01-22303"></script>
-<script src="js/modules.js?v=2027.01.01-22303"></script>
+<script src="vendor/supabase.js?v=2027.01.01-5984b"></script>
+<script src="config.js?v=2027.01.01-5984b"></script>
+<script src="js/model.js?v=2027.01.01-5984b"></script>
+<script src="js/sync.js?v=2027.01.01-5984b"></script>
+<script src="js/ui.js?v=2027.01.01-5984b"></script>
+<script src="js/export.js?v=2027.01.01-5984b"></script>
+<script src="js/modules.js?v=2027.01.01-5984b"></script>
 <script>
 {
-const VER='2027.01.01-22303';let BK=null,IP=null;
+const VER='2027.01.01-5984b';let BK=null,IP=null;
 const $=i=>document.getElementById(i), KEY='hejin-proto-1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -570,7 +570,7 @@ const h=window.claude?.hot;
 const start=d=>{let o=d&&d.S?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}S=o?.S?upgrade(o.S):seed();V={...V0(),...(o?.V||{})};if(!S.vets.some(v=>v.id===V.vet))V.vet='v1';render();if(d?.D){try{open(d.D.n,d.D.a)}catch(e){close()}}(d?.F||[]).forEach(([i,v])=>{const x=$(i);if(x)typeof v==='boolean'?x.checked=v:x.value=v});reVets()};
 h?.snapshot?.(()=>({S,V,D,F:fields()}));
 /* الجسر بين التطبيق وملفات الحساب والمزامنة */
-const AM={get S(){return S},set S(x){S=x},get V(){return V},set V(x){V=x},arg:()=>D?.a,cloud:null,V0,render,open,close,say,sheets,acts,forms,views,ROLES,btn,inp,wrap,opt,esc,fmt,EM,get D(){return D},up:x=>upgrade(x),H:{C,tys,pad,iso,day,dt,left,inD,addD,wday,uid,pic,item,stTag,chipsRow,raceLine,reps,past,next,active,state,medsOn,given,progress,tasksOn,tFull,tDone,tCam,bad,KINDS,PANEL,GROUPS,fulls,verdict,prevOf,summ,agesIn,AGES,DAYS,camelSvg,curW,file,done,dietOf,dietTxt,fl,sess,TABS,IC,feedView,vetOf,wName,MED,mine},
+const AM={get S(){return S},set S(x){S=x},get V(){return V},set V(x){V=x},arg:()=>D?.a,cloud:null,V0,render,open,close,say,sheets,acts,forms,views,ROLES,btn,inp,wrap,opt,esc,fmt,EM,get D(){return D},up:x=>upgrade(x),H:{C,tys,AMT,PMT,pad,iso,day,dt,left,inD,addD,wday,uid,pic,item,stTag,chipsRow,raceLine,reps,past,next,active,state,medsOn,given,progress,tasksOn,tFull,tDone,tCam,bad,KINDS,PANEL,GROUPS,fulls,verdict,prevOf,summ,agesIn,AGES,DAYS,camelSvg,curW,file,done,dietOf,dietTxt,fl,sess,TABS,IC,feedView,vetOf,wName,MED,mine},
  blank:()=>upgrade({clean:1,mk:1,pl:1,f3:1,farm:{name:'',place:'',em:'أبوظبي'},vets:[],links:[],camels:[],races:[],reports:[],logs:[],chat:{},foods:[...FOODS,'اللقم','التمر'],diet:{'لقايا':DIET()}})};
 const UI=window.ALM_UI;window.ALM_MOD?.attach(AM);UI?.attach(AM);
 (async()=>{if(UI?.active()){$('main').innerHTML='<p class="card" style="margin-top:20px">يفتح العزبة...</p>';let o=null;try{o=JSON.parse(localStorage.getItem(KEY))?.S}catch(e){}if(await UI.boot(o?upgrade(o):AM.blank()))return}start({});UI?.idle()})();
