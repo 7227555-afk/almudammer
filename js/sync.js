@@ -17,7 +17,7 @@ class Cloud {
   async user() { const { data } = await this.sb.auth.getSession(); return data.session?.user || null; }
   async rpc(n, a) { return need(await this.sb.rpc(n, a)); }
   async farms() { const u = await this.user(); return need(await this.sb.from('farm_members').select('farm_id, role_id, farms(name)').eq('user_id', u.id).eq('status', 'active')).map(x => ({ id: x.farm_id, role: x.role_id, name: x.farms?.name || '' })); }
-  async perms(role) { return need(await this.sb.from('role_permissions').select('permission_id').eq('role_id', role)).map(x => x.permission_id); }
+  async perms() { return need(await this.sb.rpc('my_permissions', { p_farm: this.farm.id })).map(x => typeof x === 'string' ? x : x.my_permissions); }
   async members(farm) { return need(await this.sb.from('farm_members').select('user_id, role_id, status, joined_at, users(full_name)').eq('farm_id', farm).order('joined_at')).map(m => ({ id: m.user_id, role: m.role_id, active: m.status === 'active', name: m.users?.full_name || '', at: m.joined_at })); }
 
   async all(t, cols, more) { const out = []; for (let i = 0; ; i += 1000) { let q = this.sb.from(t).select(cols).eq(t === 'farms' ? 'id' : 'farm_id', this.farm.id).order('id').range(i, i + 999); if (more) q = more(q); const d = need(await q); out.push(...d); if (d.length < 1000) return out; } }
@@ -32,6 +32,7 @@ class Cloud {
   }
   async loadPhotos(R) {
     const want = new Set(); for (const c of Object.values(R.camels)) [c.photo_id, ...c.photo_ids].forEach(x => x && want.add(x)); for (const t of ['races', 'health_reports']) for (const r of Object.values(R[t])) if (r.photo_id) want.add(r.photo_id);
+    for (const r of Object.values(R.medical_records)) r.photo_ids.forEach(x => want.add(x));
     const P = {}, miss = []; for (const id of want) if (this.photos[id]) P[id] = this.photos[id]; else if (R.photos[id]) miss.push(id);
     for (const c of chunks(miss, 5)) for (const r of need(await this.sb.from('photos').select('id,data').eq('farm_id', this.farm.id).in('id', c))) if (/^data:image\//.test(r.data)) P[r.id] = r.data;
     return P;
@@ -43,7 +44,7 @@ class Cloud {
   async open(farm) {
     this.farm = farm; const c = await get('farm:' + farm.id);
     this.was = c?.was || M.emptyRows(); this.base = c?.base || M.emptyRows(); this.photos = c?.photos || {}; this.vets = c?.vets || []; this.rev = c?.rev || ''; this.farm.perms = farm.perms || c?.perms || [];
-    if (c?.S) this.h.setS(c.S, c.V); return !!c?.S;
+    if (c?.S) { this.h.setS(c.S, c.V); const l = this.local(); this.was = M.migrate(this.was, l); this.base = M.migrate(this.base, l); } return !!c?.S;
   }
   can(p) { return this.farm.perms.includes(p); }
   changed() { clearTimeout(this.t1); this.t1 = setTimeout(() => this.keep(), 300); clearTimeout(this.t2); this.t2 = setTimeout(() => this.sync(), 1200); }
@@ -62,7 +63,7 @@ class Cloud {
       if (!ch.length && rev === this.rev && !force) return this.set('ok');
       this.set('busy');
       const mem = (await this.farms()).find(f => f.id === this.farm.id); if (!mem) throw Object.assign(new Error('not_allowed'), { code: '42501' });
-      if (mem.role !== this.farm.role || !this.farm.perms.length) { const changed = this.farm.role && mem.role !== this.farm.role; this.farm.role = mem.role; this.farm.perms = await this.perms(mem.role); if (changed) this.h.role?.(); }
+      const ps = (await this.perms()).sort(), changed = this.farm.role && (mem.role !== this.farm.role || this.farm.perms.length && this.farm.perms.join() !== ps.join()); this.farm.role = mem.role; this.farm.perms = ps; if (changed) { this.h.role?.(); }
       let now = await this.pull(), bad = [], lost = [];
       if (ch.length) { const p = M.plan(ch, this.was, now); lost = p.lost; bad = await this.push(p); if (p.ins.length + p.upd.length + p.del.length) now = await this.pull(); }
       const mems = await this.members(this.farm.id); this.vets = mems.filter(m => m.role === 'vet').map(m => ({ id: m.id, name: m.name, active: m.active }));
@@ -89,7 +90,7 @@ class Cloud {
       }
       for (const c of upd.filter(c => c.t === t)) await tryIt(c, () => { const q = this.sb.from(t).update(Object.fromEntries(c.cols.map(k => [k, c.row[k]]))).eq('id', c.id); return (t === 'farms' ? q : q.eq('farm_id', F)).select('id'); });
     }
-    for (const t of [...M.NAMES].reverse()) for (const c of del.filter(c => c.t === t)) { const r = await this.sb.from(t).delete().eq('farm_id', F).eq('id', c.id).select('id'); if (r.error) { const e = Object.assign(new Error(r.error.message), { status: r.status }); if (offline(e)) throw e; bad.push({ ...c, why: e.message }); } else if (!r.data.length && ['camels', 'treatments', 'tasks', 'races', 'workers'].includes(t)) bad.push({ ...c, why: 'not_allowed' }); }
+    for (const t of [...M.NAMES].reverse()) for (const c of del.filter(c => c.t === t)) { const r = await this.sb.from(t).delete().eq('farm_id', F).eq('id', c.id).select('id'); if (r.error) { const e = Object.assign(new Error(r.error.message), { status: r.status }); if (offline(e)) throw e; bad.push({ ...c, why: e.message }); } else if (!r.data.length && ['camels', 'treatments', 'tasks', 'races', 'workers', 'medications', 'medical_records', 'expenses', 'inventory_items', 'training_programs', 'training_sessions'].includes(t)) bad.push({ ...c, why: 'not_allowed' }); }
     return bad;
   }
   start() { const go = () => { if (!document.hidden) this.sync(); }; this.timer = setInterval(go, 15000); addEventListener('online', go); document.addEventListener('visibilitychange', () => document.hidden ? this.keep() : go()); }

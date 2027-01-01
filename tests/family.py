@@ -22,7 +22,7 @@ with sync_playwright() as p:
         def done(s): s.p.wait_for_function("!ALM.busy&&ALM.state=='ok'&&!ALM_MODEL.diff(ALM.base,ALM.local()).length",timeout=9000)
     son=P('حمد'); t('بدون حساب: التطبيق يشتغل مثل قبل', son.has('عزبة الوادي'))
     # بيانات المالك المحلية قبل الحساب
-    son.a('tab:farm'); son.a('sheet:empty'); son.a('empty'); son.a('sheet:camel'); son.p.fill('#f-name','ريمان'); son.p.select_option('#f-age','لقايا'); son.p.fill('#f-chip','123456789012345'); son.ok()
+    son.a('tab:more'); son.a('sec:farm'); son.a('sheet:empty'); son.a('empty'); son.a('sheet:camel'); son.p.fill('#f-name','ريمان'); son.p.select_option('#f-age','لقايا'); son.p.fill('#f-chip','123456789012345'); son.ok()
     son.signup(); son.p.wait_for_selector('#dlg >> text=عزبك'); son.shot('1-farms'); son.a('sheet:newfarm'); son.p.fill('#f-name','عزبة العائلة'); t('خيار رفع بيانات التلفون', son.p.is_checked('#f-up')); son.ok()
     son.p.wait_for_function('window.ALM?.farm?.role'); son.done(); son.a('tab:camels'); t('بيانات التلفون ارتفعت للعزبة', son.has('ريمان'))
     fid=son.api('ALM.farm.id')
@@ -52,7 +52,7 @@ with sync_playwright() as p:
     wc=invite('worker','سليم'); vc=invite('vet','د. سالم')
     def join(w,c):
         w.signup(); w.p.wait_for_selector('#dlg >> text=عندي رمز'); w.p.fill('#f-code',c); w.p.click('form[data-f=cjoin] button'); w.p.wait_for_selector('#dlg >> text=يدعوك'); w.a('cjoinok'); w.p.wait_for_function('window.ALM?.farm?.role'); w.done()
-    wk=P('سليم'); join(wk,wc); t('العامل يشوف شاشة العامل بس', wk.p.locator('#roles button').count()==1 and 'العامل' in wk.p.inner_text('#roles')); son.sync(); son.a('tab:tasks'); t('العامل انضاف في قائمة العمال', son.api("Object.values(ALM.was.workers).some(w=>w.name=='سليم')"))
+    wk=P('سليم'); join(wk,wc); son.sync(); t('العامل يشوف شاشة العامل بس', wk.p.locator('#roles button').count()==1 and 'العامل' in wk.p.inner_text('#roles')); son.sync(); son.a('tab:tasks'); t('العامل انضاف في قائمة العمال', son.api("Object.values(ALM.was.workers).some(w=>w.name=='سليم')"))
     wk.a('tab:feed'); wk.a(f'ate:{cid}:all'); wk.done(); son.sync(); t('شغل العامل يوصل للمالك', son.api("Object.values(ALM.was.feeding_logs).length")==1)
     t('العامل ما يشوف الفحوصات ولا السجل', wk.api("Promise.all(['health_reports','audit_logs','expenses'].map(t=>ALM.sb.from(t).select('id').then(r=>r.data.length)))")==[0,0,0])
     son.a('tab:camels'); son.a('sheet:labs'); day=son.api("new Date().toISOString().slice(0,10)"); son.p.fill('#f-labs',f'ريمان | {day} | WBC 20.5 | HGB 13.1'); son.ok(); son.p.wait_for_selector('#dlg >> text=الفحوصات في القائمة'); son.ok(); son.done()

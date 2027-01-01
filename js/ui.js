@@ -5,8 +5,8 @@ const cfg = root.ALM_CONFIG || {}, L = root.ALM_CLOUD, M = root.ALM_MODEL;
 const on = () => !!(cfg.url && cfg.key && root.supabase && L);
 const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
 const FARM = 'almudammer-farm', JOIN = 'almudammer-join';
-const ROLE = { owner: 'المالك', manager: 'العائلة', worker: 'عامل', vet: 'بيطري' };
-const ROLE_HELP = { manager: 'يشوف ويعدل المطايا والتضمير والسباقات والأكل. ما يدعو أحد ولا يحذف مطية.', worker: 'يشوف المهام والمطايا ويسجل الشغل اليومي بس.', vet: 'يشوف الملفات الصحية، ويعتمد العلاج.' };
+const ROLE = { owner: 'المالك', manager: 'العائلة', trainer: 'مضمّر', worker: 'عامل', vet: 'بيطري' }, INV = ['manager', 'trainer', 'worker', 'vet'];
+const ROLE_HELP = { manager: 'يشوف ويعدل المطايا والتضمير والسباقات والأكل. ما يدعو أحد ولا يحذف مطية.', trainer: 'يدير التضمير والسباقات والأكل، ويشوف الصحة. ما يشوف الحسابات.', worker: 'يشوف المهام والمطايا ويسجل الشغل اليومي بس.', vet: 'يشوف الملفات الصحية، ويعتمد العلاج.' };
 const ERR = [[/invalid_code/, 'الرمز غلط أو انتهى. اطلب رمز يديد من المالك.'], [/already_member/, 'إنت عضو في هالعزبة من قبل.'], [/not_allowed|42501|row-level/, 'ما عندك صلاحية لهالشي.'], [/Invalid login/i, 'الإيميل أو كلمة السر غلط.'], [/already registered|already exists/i, 'هالإيميل مسجل من قبل. ادخل بكلمة السر.'], [/not confirmed/i, 'أكد إيميلك أول من الرسالة اللي وصلتك.'], [/rate limit|too many requests/i, 'محاولات وايدة. انتظر شوي وجرّب.'], [/not authorized|email_address/i, 'ما نقدر نرسل إيميل لهالعنوان الحين.'], [/password/i, 'كلمة السر ضعيفة. اكتب 8 أحرف أو أكثر.'], [/must_be_family/, 'الملكية تنتقل لعضو من العائلة بس.'], [/owner_cannot_leave/, 'انقل الملكية أول، وبعدها تقدر تطلع.'], [/too_many/, 'وصلت الحد المسموح.'], [/vet_only/, 'الاعتماد للبيطري بس.']];
 let A, cloud, me = null, mems = [], busy = false, dirty = false, last = null, role0;
 const msg = e => L.offline(e) ? 'ما في إنترنت. جرّب مرة ثانية.' : (ERR.find(x => x[0].test(`${e.message} ${e.code}`)) || [0, 'صار خطأ. جرّب مرة ثانية.'])[1];
@@ -27,7 +27,8 @@ function gate() {
   if (!cloud?.farm) return;
   const hide = s => document.querySelectorAll(s).forEach(x => { x.hidden = true; x.style.display = 'none'; });
   hide('[data-a="sheet:empty"],[data-a="sheet:reset"],[data-a="restore"],[data-a="sheet:reg"],[data-a^="sheet:upload"],[data-a="sheet:link"]');
-  if (!can('camels.delete')) hide('[data-a^="sheet:del:"]');
+  const need = { 'camels.delete': '[data-a^="sheet:del:"]', 'camels.write': '[data-a="sheet:camel"],[data-a^="sheet:camel:"],[data-a="sheet:import"],label.card:has(#addpic)', 'health.write': '[data-a="sheet:labs"],[data-a^="sheet:note:"],[data-a^="comp:"]', 'races.write': '[data-a^="sheet:race:"],[data-a^="sheet:fest"],[data-a^="sheet:entry:"]', 'training.write': '[data-a="sheet:task"],[data-a^="sheet:task:"],[data-a^="deltask:"],[data-a="sheet:workers"],[data-a="sheet:types"],[data-a="sheet:prep"],[data-a="sheet:plan"]', 'feeding.write': '[data-a="sheet:diet"]', 'daily.log': '[data-a^="ate:"],[data-a="ateall"],[data-a^="give:"],[data-a^="tick"]' };
+  for (const p in need) if (!can(p)) hide(need[p]);
   if (!can('farm.update')) hide('[data-a="sheet:farm"]');
   if (!can('members.manage')) hide('[data-a="sheet:vets"],[data-a^="unlink:"]');
 }
@@ -57,19 +58,21 @@ const sheets = {
   },
   members() {
     const act = mems.filter(m => m.active), tr = last?.transfer;
-    return `<div class="stack"><h2>العائلة والأعضاء (${act.length})</h2>${tr ? `<div class="warn stack"><p>طلب نقل الملكية لـ${A.esc(nameOf(tr.to_user))} ينتظر موافقته.</p>${A.btn('ctcancel', 'ألغ الطلب', 'q')}</div>` : ''}${act.map(memCard).join('')}${can('members.manage') ? `${A.btn('sheet:invite', 'ادعُ عضو')}${last?.inv?.length ? `<h3>دعوات تنتظر</h3>${last.inv.map(i => `<div class="card row sp" style="margin:0"><div><b>${A.esc(i.label || ROLE[i.role_id])}</b><p class="mut">${ROLE[i.role_id]}، لين ${A.fmt(i.expires_at.slice(0, 10))}</p></div>${A.btn('crevoke:' + i.id, 'ألغ', 'no')}</div>`).join('')}` : ''}` : '<p class="mut">الدعوات عند مالك العزبة بس.</p>'}${last?.sub ? `<h3>الاشتراك</h3><p>${last.sub.plan === 'free' ? 'مجاني' : A.esc(last.sub.plan)}. واحد للعزبة كلها، مهما زاد الأعضاء.</p>` : ''}${A.btn('close', 'إغلاق', 'q')}</div>`;
+    return `<div class="stack"><h2>العائلة والأعضاء (${act.length})</h2>${tr ? `<div class="warn stack"><p>طلب نقل الملكية لـ${A.esc(nameOf(tr.to_user))} ينتظر موافقته.</p>${A.btn('ctcancel', 'ألغ الطلب', 'q')}</div>` : ''}${act.map(memCard).join('')}${can('members.manage') ? `${A.btn('sheet:invite', 'ادعُ عضو')}${A.btn('cperms', 'صلاحيات الأدوار', 'q')}${last?.inv?.length ? `<h3>دعوات تنتظر</h3>${last.inv.map(i => `<div class="card row sp" style="margin:0"><div><b>${A.esc(i.label || ROLE[i.role_id])}</b><p class="mut">${ROLE[i.role_id]}، لين ${A.fmt(i.expires_at.slice(0, 10))}</p></div>${A.btn('crevoke:' + i.id, 'ألغ', 'no')}</div>`).join('')}` : ''}` : '<p class="mut">الدعوات عند مالك العزبة بس.</p>'}${last?.sub ? `<h3>الاشتراك</h3><p>${last.sub.plan === 'free' ? 'مجاني' : A.esc(last.sub.plan)}. واحد للعزبة كلها، مهما زاد الأعضاء.</p>` : ''}${A.btn('close', 'إغلاق', 'q')}</div>`;
   },
-  invite: r => A.wrap('دعوة عضو', 'cinvite', `<label>الدور<select id="f-role" name="role">${['manager', 'worker', 'vet'].map(x => `<option value="${x}" ${x === r ? 'selected' : ''}>${ROLE[x]}</option>`).join('')}</select></label>${Object.entries(ROLE_HELP).map(([k, t]) => `<p class="mut"><b>${ROLE[k]}:</b> ${t}</p>`).join('')}` + A.inp('label', 'لمنو؟ (عشان تعرفها)', '', 'maxlength="80" placeholder="مثلاً: الوالد"') + err, 'سوّ الرمز'),
+  perms() { const r = last.role, cur = id => { const o = last.over.find(x => x.role_id === r && x.permission_id === id); return o ? o.allowed : last.base.some(x => x.role_id === r && x.permission_id === id); };
+    return `<div class="stack"><h2>صلاحيات الأدوار</h2><p class="mut">التغيير يمشي على كل اللي عندهم هالدور في هالعزبة، والقاعدة نفسها تطبقه.</p><div class="chips" style="margin:0">${INV.map(x => `<button type="button" data-a="cprole:${x}" aria-pressed="${x === r}" class="${x === r ? '' : 'q'}">${ROLE[x]}</button>`).join('')}</div>${last.perms.filter(p => p.customizable).map(p => `<label class="card row" style="margin:0;font-size:16px"><input type="checkbox" data-perm="${A.esc(p.id)}" ${cur(p.id) ? 'checked' : ''} style="width:24px;min-height:24px;margin:0;flex:none"><span>${A.esc(p.name_ar)}</span></label>`).join('')}${err}<p class="mut">ما تتغير: الدعوات والأعضاء والاشتراك والملكية للمالك بس، واعتماد العلاج للبيطري بس.</p>${A.btn('cmembers', 'رجوع', 'q')}</div>`; },
+  invite: r => A.wrap('دعوة عضو', 'cinvite', `<label>الدور<select id="f-role" name="role">${INV.map(x => `<option value="${x}" ${x === r ? 'selected' : ''}>${ROLE[x]}</option>`).join('')}</select></label>${Object.entries(ROLE_HELP).map(([k, t]) => `<p class="mut"><b>${ROLE[k]}:</b> ${t}</p>`).join('')}` + A.inp('label', 'لمنو؟ (عشان تعرفها)', '', 'maxlength="80" placeholder="مثلاً: الوالد"') + err, 'سوّ الرمز'),
   code: () => `<div class="stack"><h2>رمز الدعوة جاهز</h2><div class="code">${A.esc(last.code)}</div><p>أرسله لـ${A.esc(last.label || 'العضو')} بروحه. يشتغل مرة وحدة، لين ${A.fmt(last.expires_at.slice(0, 10))}.</p><p class="warn">اللي عنده الرمز يقدر ينضم، فلا تحطه في مجموعة.</p>${A.btn('cshare', 'أرسله')}${A.btn('cmembers', 'تم', 'q')}</div>`,
-  mrole: id => A.wrap(`دور ${A.esc(nameOf(id))}`, 'cmrole', `<label>الدور<select id="f-role" name="role">${['manager', 'worker', 'vet'].map(x => `<option value="${x}" ${mems.find(m => m.id === id)?.role === x ? 'selected' : ''}>${ROLE[x]}</option>`).join('')}</select></label>` + err),
+  mrole: id => A.wrap(`دور ${A.esc(nameOf(id))}`, 'cmrole', `<label>الدور<select id="f-role" name="role">${INV.map(x => `<option value="${x}" ${mems.find(m => m.id === id)?.role === x ? 'selected' : ''}>${ROLE[x]}</option>`).join('')}</select></label>` + err),
   mdel: id => `<div class="stack"><h2>تلغي عضوية ${A.esc(nameOf(id))}؟</h2><p>ما بيقدر يشوف العزبة من هاللحظة. اللي سجله قبل يتم محفوظ باسمه.</p>${err}<div class="row">${A.btn('cremove:' + id, 'ألغ العضوية', 'no')}${A.btn('cmembers', 'رجوع', 'q')}</div></div>`,
   mowner: id => `<div class="stack"><h2>تنقل الملكية لـ${A.esc(nameOf(id))}؟</h2><p>بعد ما يوافق من حسابه، يصير هو المالك ويدير الأعضاء والاشتراك. إنت بتصير من العائلة، وما تقدر ترجعها إلا بموافقته.</p>${err}<div class="row">${A.btn('ctransfer:' + id, 'أرسل الطلب')}${A.btn('cmembers', 'رجوع', 'q')}</div></div>`,
   tin: () => `<div class="stack"><h2>طلب نقل ملكية</h2><p>المالك يبا ينقل ملكية ${A.esc(A.S.farm.name)} لك. بتصير مسؤول عن الأعضاء والاشتراك.</p>${err}<div class="row">${A.btn('ctyes', 'موافق')}${A.btn('ctno', 'أرفض', 'no')}</div></div>`,
   leave: () => `<div class="stack"><h2>تطلع من ${A.esc(A.S.farm.name)}؟</h2><p>ما بتقدر تشوفها إلا بدعوة يديدة.</p>${err}<div class="row">${A.btn('cleave', 'اطلع', 'no')}${A.btn('close', 'إلغاء', 'q')}</div></div>`,
   signout: () => `<div class="stack"><h2>تسجيل خروج؟</h2>${cloud.pending ? `<p class="warn">في ${cloud.pending} تعديل ما انرفع للحين. إذا طلعت الحين بيضيع.</p>` : '<p>بيانات العزبة بتنمسح من هالتلفون، وتتم محفوظة في حسابك.</p>'}<div class="row">${A.btn('csignout', 'خروج', 'no')}${A.btn('close', 'إلغاء', 'q')}</div></div>`,
   audit() {
-    const T = { camels: 'مطية', races: 'سباق', health_reports: 'فحص', treatments: 'علاج', treatment_logs: 'إعطاء دواء', camel_weights: 'وزن', camel_notes: 'ملاحظة', tasks: 'مهمة', task_logs: 'إنجاز مهمة', workers: 'عامل', feeding_plans: 'مقادير الأكل', feeding_logs: 'الأكل والماء', week_schedules: 'الجدول الأسبوعي', farm_settings: 'الإعدادات', farms: 'بيانات العزبة', farm_members: 'عضوية', farm_invitations: 'دعوة', ownership_transfers: 'نقل الملكية', photos: 'صورة', treatment_assignments: 'مسؤول الدواء', expenses: 'مصروف', inventory_items: 'مخزون', subscriptions: 'الاشتراك' };
-    const F = { name: 'الاسم', sex: 'الجنس', age_class: 'السن', coat: 'اللون', chip: 'الشريحة', born: 'الميلاد', breed: 'السلالة', father: 'الأب', mother: 'الأم', trainer: 'المضمّر', next_vaccine: 'التطعيم', photo_id: 'الصورة', photo_ids: 'الصور', race_date: 'التاريخ', track: 'الميدان', event: 'السباق', heat: 'الشوط', km: 'المسافة', result_time: 'التوقيت', position: 'المركز', prep_start: 'بداية المفحام', status: 'الحالة', dose: 'الجرعة', role_id: 'الدور', meals: 'المقادير', water: 'الماء', am: 'الصبح', noon: 'الظهر', pm: 'العصر', vals: 'القيم', value: 'القيمة', place: 'المنطقة', emirate: 'الإمارة' };
+    const T = { camels: 'مطية', races: 'سباق', health_reports: 'فحص', treatments: 'علاج', treatment_logs: 'إعطاء دواء', camel_weights: 'وزن', camel_notes: 'ملاحظة', tasks: 'مهمة', task_logs: 'إنجاز مهمة', workers: 'عامل', feeding_plans: 'مقادير الأكل', feeding_logs: 'الأكل والماء', week_schedules: 'الجدول الأسبوعي', farm_settings: 'الإعدادات', farms: 'بيانات العزبة', farm_members: 'عضوية', farm_invitations: 'دعوة', ownership_transfers: 'نقل الملكية', photos: 'صورة', treatment_assignments: 'مسؤول الدواء', expenses: 'حركة مالية', inventory_items: 'صنف مخزون', inventory_moves: 'حركة مخزون', training_programs: 'برنامج تدريب', training_sessions: 'تمرين', camel_measures: 'قياسات', medical_records: 'سجل طبي', medications: 'دواء', medication_logs: 'إعطاء دواء', worker_files: 'ملف عامل', attendance: 'حضور', farm_role_overrides: 'صلاحية دور', subscriptions: 'الاشتراك' };
+    const F = { name: 'الاسم', sex: 'الجنس', age_class: 'السن', coat: 'اللون', chip: 'الشريحة', born: 'الميلاد', breed: 'السلالة', father: 'الأب', mother: 'الأم', trainer: 'المضمّر', next_vaccine: 'التطعيم', photo_id: 'الصورة', photo_ids: 'الصور', race_date: 'التاريخ', track: 'الميدان', event: 'السباق', heat: 'الشوط', km: 'المسافة', result_time: 'التوقيت', position: 'المركز', prep_start: 'بداية المفحام', status: 'الحالة', dose: 'الجرعة', role_id: 'الدور', meals: 'المقادير', water: 'الماء', am: 'الصبح', noon: 'الظهر', pm: 'العصر', vals: 'القيم', value: 'القيمة', place: 'المنطقة', emirate: 'الإمارة', title: 'العنوان', amount: 'المبلغ', category: 'التصنيف', quantity: 'الرصيد الافتتاحي', qty: 'الكمية', withdraw_until: 'فترة السحب', follow_on: 'المراجعة', salary: 'الراتب', performance: 'الأداء', effort: 'الجهد', tag: 'الرقم التعريفي', owner_name: 'المالك', season: 'الموسم', prize: 'الجائزة', allowed: 'مسموح', low_at: 'حد الطلب', expires_on: 'الانتهاء' };
     const V = { insert: 'أضاف', update: 'عدّل', delete: 'حذف' }, S = { types: 'قائمة المهام', prep: 'خطوات التجهيز', prepDays: 'أيام التجهيز', plan: 'خطة المفحام', foods: 'قائمة الأكل' };
     const W = { pending: 'بانتظار', approved: 'معتمد', clear: 'سليم', old: 'قديم', accepted: 'انقبلت', revoked: 'ملغية', removed: 'ملغي', active: 'فعّال', expired: 'منتهية', left: 'طلع', declined: 'مرفوض', cancelled: 'ملغي', true: 'نعم', false: 'لا' };
     const cam = id => A.S.camels.find(c => c.id === id)?.name || '', val = v => { const t = v == null || v === '' ? 'فاضي' : typeof v === 'object' ? '…' : String(ROLE[v] || W[v] || (/^\d{4}-\d\d-\d\d$/.test(v) ? A.fmt ? A.fmt(v) : v : v)); return A.esc(t.length > 40 ? t.slice(0, 40) + '…' : t); };
@@ -81,11 +84,13 @@ const sheets = {
 /* ---------- العمليات ---------- */
 const link = c => location.origin + location.pathname + '#join=' + c;
 async function members() { mems = await cloud.members(cloud.farm.id); const o = { transfer: null }; if (can('members.manage')) { const now = new Date().toISOString(); const q = async x => { const r = await x; if (r.error) throw r.error; return r.data; }; [o.inv, [o.transfer], [o.sub]] = await Promise.all([q(cloud.sb.from('farm_invitations').select('id,role_id,label,expires_at').eq('farm_id', cloud.farm.id).eq('status', 'pending').gt('expires_at', now).order('created_at')), q(cloud.sb.from('ownership_transfers').select('id,to_user').eq('farm_id', cloud.farm.id).eq('status', 'pending')), q(cloud.sb.from('subscriptions').select('plan,status').eq('farm_id', cloud.farm.id))]); } last = o; A.open('members'); }
+async function perms(role) { const q = async x => { const r = await x; if (r.error) throw r.error; return r.data; }; const [p, base, over] = await Promise.all([q(cloud.sb.from('permissions').select('id,name_ar,customizable')), q(cloud.sb.from('role_permissions').select('role_id,permission_id')), q(cloud.sb.from('farm_role_overrides').select('role_id,permission_id,allowed').eq('farm_id', cloud.farm.id))]); last = { role, perms: p, base, over }; A.open('perms'); }
 async function farms() { last = await cloud.farms(); A.open('farms'); }
 async function audit(more) { const r = await cloud.sb.from('audit_logs').select('id,actor_id,actor_name,action,table_name,changed,old_data,new_data,at').eq('farm_id', cloud.farm.id).order('id', { ascending: false }).limit(50).lt('id', more ? last.at(-1).id : Number.MAX_SAFE_INTEGER); if (r.error) throw r.error; if (!mems.length) mems = await cloud.members(cloud.farm.id); last = more ? [...last, ...r.data] : r.data; A.open('audit'); }
 async function enter(id) { if (cloud.farm && cloud.farm.id !== id) { await cloud.sync(); await cloud.keep(); } ls.set(FARM, id); location.reload(); }
 const acts = {
   cmembers: () => run(members), cfarms: () => run(farms), caudit: () => run(() => audit()), cmore: () => run(() => audit(true)),
+  cperms: () => run(() => perms('manager')), cprole: r => { last.role = r; A.open('perms'); },
   csync: () => run(async () => { await cloud.sync(true); A.open('account'); }),
   copen: id => run(() => enter(id)),
   cjoinok: () => run(async () => { const f = await cloud.rpc('accept_invitation', { p_code: ls.get(JOIN) }); ls.set(JOIN, null); await enter(f); }),
@@ -123,7 +128,7 @@ const forms = {
 /* ---------- التشغيل ---------- */
 function setRole() {
   const r = cloud.farm.role, R = A.ROLES; for (const k in R) delete R[k];
-  if (r === 'vet') R.vet = 'البيطري'; else if (r === 'worker') R.worker = 'العامل'; else { R.owner = 'العزبة'; R.worker = 'شاشة العامل'; }
+  if (r === 'vet') R.vet = 'البيطري'; else if (r === 'worker') R.worker = 'العامل'; else { R.owner = 'العزبة'; if (can('daily.log')) R.worker = 'شاشة العامل'; }
   if (!R[A.V.role]) { A.V.role = Object.keys(R)[0]; A.V.tab = 'home'; A.V.camel = null; }
   if (r === 'vet') A.V.vet = me.id;
   const w = 'm' + me.id.replace(/-/g, ''); if (r === 'worker' && A.S.workers.some(x => x.id === w) && !A.S.workers.some(x => x.id === A.V.wk)) A.V.wk = w;
@@ -137,14 +142,15 @@ function overrides() {
 async function transferCheck() { const r = await cloud.sb.from('ownership_transfers').select('id').eq('farm_id', cloud.farm.id).eq('to_user', me.id).eq('status', 'pending'); if (r.data?.[0] && !document.getElementById('dlg').open) { last = { tin: r.data[0].id }; A.open('tin'); } }
 const hooks = {
   blank: () => A.blank(), getS: () => A.S, getV: () => A.V,
-  setS(S, V) { A.S = S; if (V) A.V = V; if (cloud.ready) { setRole(); draw(); } },
-  status: head, role() { A.say('تغيرت صلاحياتك في العزبة'); setTimeout(() => location.reload(), 1200); },
+  setS(S, V) { A.S = A.up(S); if (V) A.V = V; if (cloud.ready) { setRole(); draw(); } },
+  status: () => { head(); if (cloud.state === 'ok') root.ALM_MOD?.synced(); }, role() { A.say('تغيرت صلاحياتك في العزبة'); setTimeout(() => location.reload(), 1200); },
   warn: () => A.say('ذاكرة التلفون ممتلئة، فالحفظ بدون إنترنت ما يشتغل'),
   removed() { ls.set(FARM, null); A.say('ما عاد عندك وصول لهالعزبة'); setTimeout(() => location.reload(), 1800); },
   rejected(bad, lost) { A.say(bad.length ? (bad.some(b => /not_allowed|row-level|vet_only|permission/.test(b.why)) ? 'تعديل ما انحفظ، لأن دورك ما يسمح فيه' : 'في تعديل ما انحفظ. راجع البيانات وجرّب مرة ثانية.') : 'عضو ثاني عدّل أو حذف نفس السجل، فخلينا نسخته'); }
 };
 function attach(app) {
   A = app; const h = /^#join=([A-Za-z0-9-]{8,20})$/.exec(location.hash); if (h) { ls.set(JOIN, h[1]); history.replaceState(null, '', location.pathname); }
+  document.addEventListener('change', e => { const t = e.target; if (!t.dataset.perm) return; const on = t.checked, role = last.role; run(async () => { try { await cloud.rpc('set_role_permission', { p_farm: cloud.farm.id, p_role: role, p_permission: t.dataset.perm, p_allowed: on }); last.over = [...last.over.filter(x => !(x.role_id === role && x.permission_id === t.dataset.perm)), { role_id: role, permission_id: t.dataset.perm, allowed: on }]; A.say('انحفظت الصلاحية'); } catch (x) { t.checked = !on; throw x; } }); });
   Object.assign(A.sheets, sheets); Object.assign(A.acts, acts); Object.assign(A.forms, forms);
   if (!on()) return; cloud = new L.Cloud(cfg, hooks); root.ALM = cloud;
   cloud.sb.auth.onAuthStateChange(e => { if (e === 'PASSWORD_RECOVERY') setTimeout(() => A.open('newpass'), 300); });
@@ -168,5 +174,5 @@ async function boot(local) {
   cloud.start(); setInterval(() => { if (dirty) draw(); }, 1000); transferCheck().catch(() => {}); if (ls.get(JOIN)) run(() => peek(ls.get(JOIN)));
   return true;
 }
-root.ALM_UI = { active, attach, boot, idle, head };
+root.ALM_UI = { who: () => me?.name || '', active, attach, boot, idle, head };
 })(window);

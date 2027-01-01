@@ -13,25 +13,46 @@ const strs = a => Array.isArray(a) ? a.filter(x => typeof x === 'string') : [];
 const plain = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {};
 const since = () => { const d = new Date(); d.setDate(d.getDate() - KEEP_DAYS); return d.toISOString().slice(0, 10); };
 
+/* جداول الأقسام: سطورها تنحفظ في S.x[الجدول][الرقم] مثل ما هي. الأنواع:
+   s نص، d تاريخ، n رقم، N رقم أو فاضي، b نعم/لا، i قائمة أرقام سجلات، p صور، w أيام الأسبوع */
+const GEN = {
+  training_programs: { name: 's', camel_ids: 'i', age_class: 's', level: 's', start_on: 'd', end_on: 'd', days: 'w', status: 's', note: 's' },
+  training_sessions: { camel_id: 's', done_on: 'd', type: 's', km: 'N', seconds: 'N', effort: 'N', performance: 'N', fatigue: 'b', rest_until: 'd', trainer: 's', program_id: 's', note: 's' },
+  camel_measures: { camel_id: 's', measured_on: 'd', height_cm: 'N', girth_cm: 'N', length_cm: 'N', note: 's' },
+  medical_records: { camel_id: 's', kind: 's', on_date: 'd', title: 's', body: 's', status: 's', follow_on: 'd', doctor: 's', photo_ids: 'p' },
+  medications: { camel_id: 's', name: 's', dose: 's', route: 's', times: 'n', days: 'n', start_on: 'd', doctor: 's', note: 's', withdraw_until: 'd', withdraw_source: 's' },
+  medication_logs: { medication_id: 's', log_date: 'd', at_time: 's', worker_id: 's' },
+  worker_files: { phone: 's', job: 's', salary: 'n', start_on: 'd', note: 's' },
+  attendance: { worker_id: 's', on_date: 'd', status: 's', at_in: 's', at_out: 's', note: 's' },
+  inventory_items: { name: 's', category: 's', unit: 's', quantity: 'n', low_at: 'N', expires_on: 'd', price: 'n', note: 's' },
+  inventory_moves: { item_id: 's', moved_on: 'd', kind: 's', qty: 'n', cost: 'N', camel_id: '?', note: 's' },
+  expenses: { kind: 's', spent_on: 'd', category: 's', amount: 'n', party: 's', worker_id: 's', camel_id: '?', note: 's' }
+};
+const GENS = Object.keys(GEN), blankX = () => Object.fromEntries(GENS.map(t => [t, {}]));
+const date = v => /^\d{4}-\d\d-\d\d$/.test(v) ? v : null;
+const typed = { s: str, '?': orNull, d: v => date(v), n: v => num(v), N: v => v == null || v === '' ? null : num(v, null), b: v => v === true, i: strs, p: strs,
+  w: v => Object.fromEntries(Object.entries(plain(v)).filter(([k, x]) => /^[0-6]$/.test(k) && x && typeof x === 'object').map(([k, x]) => [k, { t: str(x.t), km: num(x.km) || null, min: num(x.min) || null }])) };
+
 /* ترتيب الجداول مهم: الأصل قبل اللي يعتمد عليه. cols = أعمدة التطبيق */
 const TABLES = [
   ['farms', ['name', 'place', 'emirate']],
   ['farm_settings', ['value']],
   ['workers', ['name']],
   ['photos', ['data']],
-  ['camels', ['name', 'sex', 'age_class', 'coat', 'chip', 'born', 'breed', 'father', 'mother', 'trainer', 'next_vaccine', 'photo_id', 'photo_ids']],
+  ['camels', ['name', 'sex', 'age_class', 'coat', 'chip', 'born', 'breed', 'father', 'mother', 'trainer', 'next_vaccine', 'photo_id', 'photo_ids', 'tag', 'owner_name', 'level']],
   ['camel_weights', ['camel_id', 'weighed_on', 'kg']],
   ['camel_notes', ['camel_id', 'noted_on', 'body']],
-  ['races', ['camel_id', 'race_date', 'track', 'event', 'period', 'heat', 'km', 'result_time', 'position', 'prep_start', 'photo_id']],
+  ['races', ['camel_id', 'race_date', 'track', 'event', 'period', 'heat', 'km', 'result_time', 'position', 'prep_start', 'photo_id', 'season', 'trainer', 'prize', 'note']],
   ['health_reports', ['camel_id', 'kind', 'report_date', 'vals', 'fecal', 'status', 'decided_on', 'vet_ref', 'photo_id']],
-  ['treatments', ['camel_id', 'approved_on', 'name', 'dose', 'times', 'days', 'note']],
+  ['treatments', ['camel_id', 'approved_on', 'name', 'dose', 'times', 'days', 'note', 'route', 'withdraw_until', 'withdraw_source']],
   ['treatment_logs', ['treatment_id', 'log_date', 'at_time', 'worker_id']],
   ['treatment_assignments', ['worker_id']],
   ['tasks', ['type', 'worker_id', 'all_camels', 'camel_ids', 'task_date', 'at_time', 'repeat', 'note']],
   ['task_logs', ['kind', 'ref', 'log_date', 'item', 'at_time', 'worker_id']],
   ['week_schedules', ['days', 'worker_id']],
   ['feeding_plans', ['meals']],
-  ['feeding_logs', ['camel_id', 'log_date', 'am', 'noon', 'pm', 'water', 'worker_id']]
+  ['feeding_logs', ['camel_id', 'log_date', 'am', 'noon', 'pm', 'water', 'worker_id']],
+  ...GENS.map(t => [t, Object.keys(GEN[t])])
 ];
 const COLS = Object.fromEntries(TABLES), NAMES = TABLES.map(t => t[0]);
 const emptyRows = () => Object.fromEntries(NAMES.map(t => [t, {}]));
@@ -41,22 +62,22 @@ function toRows(S, farmId) {
   const photo = d => { const id = pid(d); if (id) R.photos[id] = { id, data: d }; return id; };
   const nth = {}, uniq = k => { nth[k] = (nth[k] || 0) + 1; return k + '|' + nth[k]; };
   put('farms', farmId, { name: str(S.farm.name), place: str(S.farm.place), emirate: str(S.farm.em) });
-  for (const k of ['types', 'prep', 'prepDays', 'plan', 'foods']) put('farm_settings', k, { value: S[k] });
+  for (const k of ['types', 'prep', 'prepDays', 'plan', 'foods', 'mt']) if (k !== 'mt' || S.mt && Object.values(S.mt).some(Boolean)) put('farm_settings', k, { value: S[k] });
   for (const w of S.workers) put('workers', w.id, { name: w.name });
   const has = {};
   for (const c of S.camels) {
     has[c.id] = 1;
-    put('camels', c.id, { name: str(c.name), sex: str(c.sex), age_class: str(c.age), coat: str(c.coat), chip: str(c.chip), born: orNull(c.born), breed: str(c.breed), father: str(c.father), mother: str(c.mother), trainer: str(c.trainer), next_vaccine: orNull(c.vax), photo_id: photo(c.photo), photo_ids: (c.pics || []).map(photo) });
+    put('camels', c.id, { name: str(c.name), sex: str(c.sex), age_class: str(c.age), coat: str(c.coat), chip: str(c.chip), born: orNull(c.born), breed: str(c.breed), father: str(c.father), mother: str(c.mother), trainer: str(c.trainer), next_vaccine: orNull(c.vax), photo_id: photo(c.photo), photo_ids: (c.pics || []).map(photo), tag: str(c.tag), owner_name: str(c.own), level: str(c.lvl) });
     for (const [d, kg] of c.weight) put('camel_weights', uniq(`${c.id}|${d}|${kg}`), { camel_id: c.id, weighed_on: d, kg: num(kg) });
     for (const [d, t] of c.notes) put('camel_notes', uniq(`${c.id}|${d}|${hash(str(t))}`), { camel_id: c.id, noted_on: d, body: str(t) });
   }
   const races = {};
-  for (const r of S.races) if (has[r.c]) { races[r.id] = 1; put('races', r.id, { camel_id: r.c, race_date: r.date, track: str(r.track), event: str(r.ev), period: str(r.per), heat: str(r.heat), km: num(r.km), result_time: str(r.time), position: str(r.pos), prep_start: orNull(r.start), photo_id: photo(r.pic) }); }
+  for (const r of S.races) if (has[r.c]) { races[r.id] = 1; put('races', r.id, { camel_id: r.c, race_date: r.date, track: str(r.track), event: str(r.ev), period: str(r.per), heat: str(r.heat), km: num(r.km), result_time: str(r.time), position: str(r.pos), prep_start: orNull(r.start), photo_id: photo(r.pic), season: str(r.sea), trainer: str(r.tr), prize: num(r.prize), note: str(r.note) }); }
   const reps = {}, treated = {};
   for (const r of S.reports) if (has[r.c]) {
     reps[r.id] = 1;
     if (!r.stub) put('health_reports', r.id, { camel_id: r.c, kind: r.kind, report_date: r.date, vals: r.vals, fecal: str(r.fecal), status: r.st, decided_on: orNull(r.ok), vet_ref: str(r.vet), photo_id: photo(r.img) });
-    if (r.st === 'approved' && r.treat) { treated[r.id] = 1; put('treatments', r.id, { camel_id: r.c, approved_on: r.ok, name: str(r.treat.name), dose: str(r.treat.dose), times: num(r.treat.times, 1), days: num(r.treat.days, 1), note: str(r.treat.note) }); }
+    if (r.st === 'approved' && r.treat) { treated[r.id] = 1; put('treatments', r.id, { camel_id: r.c, approved_on: r.ok, name: str(r.treat.name), dose: str(r.treat.dose), times: num(r.treat.times, 1), days: num(r.treat.days, 1), note: str(r.treat.note), route: str(r.treat.route), withdraw_until: date(r.treat.wd), withdraw_source: str(r.treat.ws) }); }
   }
   for (const l of S.logs) if (treated[l.r]) put('treatment_logs', uniq(`${l.r}|${l.d}|${l.h}`), { treatment_id: l.r, log_date: l.d, at_time: str(l.h), worker_id: str(l.w) });
   for (const k in S.assign) if (reps[k] && S.assign[k]) put('treatment_assignments', k, { worker_id: S.assign[k] });
@@ -70,6 +91,17 @@ function toRows(S, farmId) {
   for (const a of new Set([...Object.keys(S.week), ...Object.keys(S.weekW)])) put('week_schedules', a, { days: S.week[a] || {}, worker_id: str(S.weekW[a]) });
   for (const k in S.diet) put('feeding_plans', k, { meals: S.diet[k] });
   for (const d in S.fl) if (d >= from) for (const c in S.fl[d]) { const f = S.fl[d][c]; if (has[c] && (f.am || f.no || f.pm || f.w != null)) put('feeding_logs', `${d}|${c}`, { camel_id: c, log_date: d, am: str(f.am), noon: str(f.no), pm: str(f.pm), water: f.w == null ? null : num(f.w), worker_id: str(f.by) }); }
+  /* الأقسام. السجل اللي انحذف أصله ما ينرفع */
+  const X = S.x || {}, wk = new Set(S.workers.map(w => w.id)), ok = {
+    training_sessions: o => has[o.camel_id], camel_measures: o => has[o.camel_id], medical_records: o => has[o.camel_id], medications: o => has[o.camel_id], medication_logs: o => R.medications[o.medication_id],
+    worker_files: (o, id) => wk.has(id), attendance: o => wk.has(o.worker_id), inventory_moves: o => R.inventory_items[o.item_id] };
+  for (const t of GENS) for (const id in X[t] || {}) {
+    const v = X[t][id]; if (ok[t] && !ok[t](v, id)) continue;
+    const o = Object.fromEntries(Object.entries(GEN[t]).map(([c, k]) => [c, k === 'p' ? (v.pics || []).map(photo) : typed[k](v[c])]));
+    if ('camel_id' in o && GEN[t].camel_id === '?' && !has[o.camel_id]) o.camel_id = null;
+    if (o.camel_ids) o.camel_ids = o.camel_ids.filter(c => has[c]);
+    put(t, id, o);
+  }
   return R;
 }
 
@@ -78,7 +110,8 @@ function clean(t, r) {
   const o = { id: str(r.id) };
   for (const c of COLS[t]) if (c in r) o[c] = r[c];
   if (r.created_at) o._at = str(r.created_at);
-  if (t === 'races') o.km = num(r.km);
+  if (GEN[t]) { for (const c in GEN[t]) if (c in r) o[c] = typed[GEN[t][c]](r[c]); return o; }
+  if (t === 'races') { o.km = num(r.km); if ('prize' in r) o.prize = num(r.prize); }
   if (t === 'camel_weights') o.kg = num(r.kg);
   if (t === 'camels') o.photo_ids = strs(r.photo_ids);
   if (t === 'feeding_logs') o.water = r.water == null ? null : num(r.water);
@@ -91,6 +124,7 @@ function clean(t, r) {
     const v = r.value;
     if (o.id === 'prepDays') o.value = num(v, 4);
     else if (o.id === 'plan') { const p = plain(v); o.value = { t: num(p.t, 7), q: num(p.q, 4), g: [num(p.g?.[0], 4), num(p.g?.[1], 6)], r: num(p.r, 4), km: Object.fromEntries(Object.entries(plain(p.km)).map(([a, x]) => [a, [str(x?.[0]), str(x?.[1])]])) }; }
+    else if (o.id === 'mt') { const p = plain(v); o.value = Object.fromEntries(['am', 'no', 'pm'].map(k => [k, /^\d\d:\d\d$/.test(p[k]) ? p[k] : ''])); }
     else o.value = strs(v);
   }
   return o;
@@ -100,15 +134,15 @@ function clean(t, r) {
 function fromRows(R, { blank, photos = {}, vets = [], chat = {} }) {
   const S = blank, L = t => Object.values(R[t]), img = id => id && (R.photos[id]?.data || photos[id]) || '', at = (d, a) => (x, y) => x[d].localeCompare(y[d]) || (x._at || '~').localeCompare(y._at || '~') || x.id.localeCompare(y.id);
   const f = L('farms')[0]; if (f) S.farm = { name: f.name, place: f.place, em: f.emirate };
-  for (const s of L('farm_settings')) S[s.id] = s.value;
+  S.mt = { am: '', no: '', pm: '' }; for (const s of L('farm_settings')) S[s.id] = s.value;
   S.workers = L('workers').map(w => ({ id: w.id, name: w.name })).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
-  S.camels = L('camels').map(c => ({ id: c.id, name: c.name, sex: c.sex, age: c.age_class, coat: c.coat, chip: c.chip, born: c.born || '', breed: c.breed, father: c.father, mother: c.mother, trainer: c.trainer, weight: [], vax: c.next_vaccine || '', notes: [], photo: img(c.photo_id), pics: c.photo_ids.map(img).filter(Boolean), _at: c._at })).sort((a, b) => (a._at || '~').localeCompare(b._at || '~') || a.name.localeCompare(b.name, 'ar'));
+  S.camels = L('camels').map(c => ({ id: c.id, name: c.name, sex: c.sex, age: c.age_class, coat: c.coat, chip: c.chip, born: c.born || '', breed: c.breed, father: c.father, mother: c.mother, trainer: c.trainer, weight: [], vax: c.next_vaccine || '', notes: [], photo: img(c.photo_id), pics: c.photo_ids.map(img).filter(Boolean), tag: c.tag || '', own: c.owner_name || '', lvl: c.level || '', _at: c._at })).sort((a, b) => (a._at || '~').localeCompare(b._at || '~') || a.name.localeCompare(b.name, 'ar'));
   S.camels.forEach(c => delete c._at);
   const C = Object.fromEntries(S.camels.map(c => [c.id, c]));
   for (const w of L('camel_weights').sort(at('weighed_on'))) C[w.camel_id]?.weight.push([w.weighed_on, w.kg]);
   for (const n of L('camel_notes').sort(at('noted_on')).reverse()) C[n.camel_id]?.notes.push([n.noted_on, n.body]);
-  S.races = L('races').map(r => ({ id: r.id, c: r.camel_id, date: r.race_date, track: r.track, ev: r.event, per: r.period, heat: r.heat, km: r.km, time: r.result_time, pos: r.position, start: r.prep_start || '', pic: img(r.photo_id) }));
-  const tr = { ...R.treatments }, treat = t => ({ name: t.name, dose: t.dose, times: t.times, days: t.days, note: t.note });
+  S.races = L('races').map(r => ({ id: r.id, c: r.camel_id, date: r.race_date, track: r.track, ev: r.event, per: r.period, heat: r.heat, km: r.km, time: r.result_time, pos: r.position, start: r.prep_start || '', pic: img(r.photo_id), sea: r.season || '', tr: r.trainer || '', prize: r.prize || 0, note: r.note || '' }));
+  const tr = { ...R.treatments }, treat = t => ({ name: t.name, dose: t.dose, times: t.times, days: t.days, note: t.note, route: t.route || '', wd: t.withdraw_until || '', ws: t.withdraw_source || '' });
   S.reports = L('health_reports').sort(at('report_date')).map(r => { const t = tr[r.id]; delete tr[r.id]; return { id: r.id, c: r.camel_id, vet: r.vet_ref, kind: r.kind, date: r.report_date, vals: r.vals.map(v => ({ ...v })), fecal: r.fecal, st: r.status, ok: t?.approved_on || r.decided_on || '', img: img(r.photo_id), treat: t ? treat(t) : null }; });
   /* العامل يشوف العلاج بدون الفحص */
   for (const t of Object.values(tr)) S.reports.push({ id: t.id, stub: 1, c: t.camel_id, vet: '', kind: 'comp', date: t.approved_on, vals: [], st: 'approved', ok: t.approved_on, img: '', treat: treat(t) });
@@ -122,6 +156,7 @@ function fromRows(R, { blank, photos = {}, vets = [], chat = {} }) {
   S.fl = {}; for (const l of L('feeding_logs')) { const o = (S.fl[l.log_date] ??= {})[l.camel_id] = {}; if (l.am) o.am = l.am; if (l.noon) o.no = l.noon; if (l.pm) o.pm = l.pm; if (l.water != null) o.w = l.water; if (l.worker_id) o.by = l.worker_id; }
   S.vets = vets.map(v => ({ id: v.id, name: v.name || 'بيطري', lic: '', code: '', em: '', area: '', ok: false, show: false }));
   S.links = vets.filter(v => v.active).map(v => ({ vet: v.id, st: 'active' }));
+  S.x = blankX(); for (const t of GENS) for (const o of L(t)) { const { _at, id, ...v } = o; if (v.photo_ids) { v.pics = v.photo_ids.map(img).filter(Boolean); delete v.photo_ids; } S.x[t][o.id] = v; }
   S.chat = chat;
   return S;
 }
@@ -156,8 +191,11 @@ function plan(changes, was, now) {
 function forUpload(S) {
   const o = structuredClone(S); o.logs = []; o.assign = {}; o.links = []; o.chat = {};
   for (const r of o.reports) { if (r.st === 'approved') r.st = 'pending'; else if (r.st === 'clear') r.st = 'old'; r.ok = ''; r.treat = null; r.vet = ''; }
+  if (o.x) { o.x.medications = {}; o.x.medication_logs = {}; for (const m of Object.values(o.x.medical_records)) if (['diagnosis', 'surgery', 'clearance'].includes(m.kind)) { m.kind = 'other'; m.status = 'closed'; } }
   return o;
 }
-const api = { TABLES, COLS, NAMES, KEEP_DAYS, emptyRows, toRows, fromRows, clean, diff, apply, plan, forUpload, since, pid, same };
+/* نسخة محفوظة من إصدار أقدم: نكمل الجداول والأعمدة اللي ما كانت موجودة، عشان ما تنحسب تعديل */
+function migrate(R, local) { const O = emptyRows(); for (const t of NAMES) for (const id in R?.[t] || {}) { const a = R[t][id], b = local[t][id] || {}; O[t][id] = { ...Object.fromEntries(COLS[t].filter(c => !(c in a) && c in b).map(c => [c, b[c]])), ...a }; } return O; }
+const api = { GEN, GENS, blankX, migrate, TABLES, COLS, NAMES, KEEP_DAYS, emptyRows, toRows, fromRows, clean, diff, apply, plan, forUpload, since, pid, same };
 if (typeof module !== 'undefined') module.exports = api; else root.ALM_MODEL = api;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -6,3 +6,4 @@ psql -q -v ON_ERROR_STOP=1 -d postgres -c "drop database if exists $DB" -c "crea
 psql -q -v ON_ERROR_STOP=1 -d $DB -f "$H/tests/local_supabase_stub.sql"
 for f in "$H"/migrations/*.sql; do psql -q -v ON_ERROR_STOP=1 -1 -d $DB -f "$f"; done
 psql -q -v ON_ERROR_STOP=1 -d $DB -x -t -f "$H/tests/permissions.sql"
+psql -q -v ON_ERROR_STOP=1 -d $DB -x -t -f "$H/tests/permissions_modules.sql"
