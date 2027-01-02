@@ -8,6 +8,7 @@
 | 3 | `migrations/20270101114924_assignment_farm_fk.sql` | مطبق ومسجل |
 | 4 | `migrations/20270101145300_modules.sql` | مطبق ومسجل. لا تشغله مرة ثانية |
 | 5 | `migrations/20270101194851_audit_hardening.sql` | مطبق ومسجل |
+| 6 | `migrations/20270102053929_chat.sql` | مطبق ومسجل |
 
 ## خطوات تطبيق التصحيح
 1. نسخة احتياطية.
