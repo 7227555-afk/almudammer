@@ -63,6 +63,12 @@ with sync_playwright() as p:
     nid=o.ev("ALM_CHAT.test.C.notes.find(n=>n.body=='نشيطة اليوم').id"); o.a('sheet:chndel:'+nid); o.a('chndel:'+nid); o.p.wait_for_timeout(500); t('حذف الملاحظة','نشيطة اليوم' not in o.main())
     # بدون إنترنت
     w.c.set_offline(True); w.a('chmic'); w.rec(); w.a('sheet:chwhich'); w.a('sheet:chrep:'); w.a('chrepsend:nofeed:'); w.p.wait_for_timeout(300); t('بدون إنترنت: ينتظر ويبين','⏳' in w.main() and w.ev('ALM_CHAT.pending()')>=3,w.ev('ALM_CHAT.pending()')); w.c.set_offline(False); w.p.reload(); w.p.wait_for_function('window.ALM_CHAT?.test.C'); w.sync(); w.sync(); o.sync(); t('وبعد الاتصال يوصل حتى لو انغلق التطبيق',w.ev('ALM_CHAT.pending()')==0 and o.ev("Object.values(ALM_CHAT.test.C.msgs).some(m=>m.code=='nofeed')&&Object.values(ALM_CHAT.test.C.msgs).filter(m=>m.kind=='voice').length==2"))
+    # أخطاء المايك: السبب الفعلي، وتجربة ثانية بدون خيارات
+    G="(n,m,all)=>{const g=navigator.mediaDevices.__proto__.getUserMedia;navigator.mediaDevices.getUserMedia=c=>all||c.audio!==true?Promise.reject(new DOMException(m,n)):g.call(navigator.mediaDevices,c)}"
+    def merr(n,m,al): o.ev(f"([n,m,a])=>({G})(n,m,a)",[n,m,al]); o.a('tab:more'); o.a('sec:notes') if o.p.locator('[data-a="sec:notes"]:visible').count() else None; o.a('chnmic'); o.p.wait_for_timeout(500); return o.p.inner_text('#dlg')
+    d=merr('NotAllowedError','Permission denied by system',True); t('المايك ممنوع من الجهاز: يبين السبب','الجهاز نفسه' in d and 'NotAllowedError' in d,d); o.shot('c-mic'); o.a('close')
+    d=merr('NotReadableError','Could not start audio source',True); t('المايك مشغول: يبين السبب','مشغول' in d,d); o.a('close')
+    d=merr('OverconstrainedError','x',False); t('الخيارات مرفوضة: يسجل بدونها',o.p.locator('#rect').count()==1,d); o.a('close'); o.p.wait_for_timeout(300)
     # الخصوصية عند الخروج
     w2.ev("ALM_CHAT.forget().then(()=>1)"); t('الخروج يمسح المحادثة من التلفون',w2.ev("ALM_CLOUD.get('chat:'+ALM.farm.id).then(x=>x===undefined)"))
     # الصوت يشتغل مع سياسة الحماية الفعلية
